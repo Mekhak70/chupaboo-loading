@@ -1,3 +1,4 @@
+import { normalizeLayeredCake,layeredStartingPrice,type LayeredCakeConfig } from "@/lib/layered-cake";
 import { parseIngredientPrices, ingredientTotal, type IngredientPrices } from "@/lib/ingredient-pricing";
 export type CakeCategory = "small" | "midi" | "standart";
 export type CakeDesign = "STANDARD" | "CUSTOM_PHOTO" | "CUSTOM_TEXT" | "NAME_TEXT";
@@ -10,7 +11,8 @@ export interface CatalogCake {
   ingredientPrices?:IngredientPrices;
   donutThreePrice?: number;
   donutVariants?:DonutVariant[];
-  productKind: "CAKE" | "DONUT_BOX";
+  layeredCake?:LayeredCakeConfig;
+  productKind: "CAKE" | "DONUT_BOX" | "LAYERED_CAKE";
 }
 export interface CakeConfiguration {
   donutVariantId?:string;
@@ -43,7 +45,8 @@ export function normalizeCake(row: Record<string, unknown>, publicImageUrl: (pat
       return {id:variant.id,name:variant.name,image:publicImageUrl(variant.image_path),...(price!==undefined?{price}:{})};
     }),
     donutThreePrice: Number(row.donut_three_price ?? 10000),
-    productKind: row.product_kind === "DONUT_BOX" ? "DONUT_BOX" : "CAKE",
+    layeredCake:row.product_kind==="LAYERED_CAKE"?normalizeLayeredCake(row.layer_config,publicImageUrl,row.ingredient_prices):undefined,
+    productKind: row.product_kind === "LAYERED_CAKE"?"LAYERED_CAKE":row.product_kind === "DONUT_BOX" ? "DONUT_BOX" : "CAKE",
     isFeatured: row.is_featured === true };
 }
 // Admin price is the base price of THIS size, with chicken and two regular ingredients.
@@ -65,6 +68,7 @@ function designAdjustment(product: CatalogCake, design: CakeDesign | ""): number
   return design === "CUSTOM_PHOTO" && product.designs.includes("CUSTOM_PHOTO") ? 5000 : 0;
 }
 export function calculateCatalogCakePrice(product: CatalogCake, config: CakeConfiguration): number {
+  if(product.productKind==="LAYERED_CAKE")throw Error("Շերտավոր տորթի գինը պետք է հաշվվի ընտրված շերտերից։");
   if (product.productKind === "DONUT_BOX") {
     return calculateCatalogDonutBoxPrice(product, Array.from({length:2},()=>config), config.designType);
   }
@@ -72,6 +76,7 @@ export function calculateCatalogCakePrice(product: CatalogCake, config: CakeConf
   return Math.round(Math.max(0, product.price + ingredientAdjustment(product,config) + designAdjustment(product,config.designType)) * 100) / 100;
 }
 export function calculateCatalogCakeStartingPrice(product:CatalogCake):number{
+  if(product.productKind==="LAYERED_CAKE"&&product.layeredCake)return layeredStartingPrice(product.layeredCake);
   if(product.productKind === "DONUT_BOX")return product.price*2;
   if(!product.ingredientPrices)return product.price;
   const produce=["POTATO","CARROT","BROCCOLI","PUMPKIN","PEPPER","ZUCCHINI","CAULIFLOWER","SWEET_POTATO","SPINACH","RICE","WHEAT","OATS","APPLE","BANANA","PEAR","ELDERBERRY","STRAWBERRY","MANGO"] as const;

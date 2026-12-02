@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       {
         orders: (result.data || []).map((o) => ({
           ...o,
-          items: o.items.map((i: any) => ({
+          items: o.items.filter((i: any) => !i.deleted_at).map((i: any) => ({
             name: i.name,
             quantity: i.quantity,
             unit_price: i.unit_price,

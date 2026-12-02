@@ -1,4 +1,5 @@
 "use client";
+import { useLayeredText } from "@/components/use-layered-text";
 
 import { X, Minus, Plus, Trash2, ChevronDown, ChevronUp, Info, Truck, MapPin, Phone, Calendar, Clock, CreditCard, Home } from "lucide-react";
 import { useCart } from "@/components/cart-context";
@@ -329,8 +330,12 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     setExpandedItems(prev => ({ ...prev, [itemId]: !prev[itemId] }));
   };
 
+  const layeredText=useLayeredText();
   const formatCakeOptions = (options: any): { emoji: string; label: string; value: string }[] | null => {
     if (!options) return null;
+    if(options.productKind==="LAYERED_CAKE"&&Array.isArray(options.layers)){
+      return [...options.layers.map((layer:any,index:number)=>({emoji:"🎂",label:`${t("cakeLayer")} ${index+1}`,value:`${layer.name} · ${(formatCakeOptions({...layer,productKind:undefined})||[]).map(detail=>detail.value).join(" · ")}`})),...(options.topping?.id?[{emoji:"✨",label:t("cakeTopDesign"),value:String(options.topping.name)}]:[]),...(options.decoration?[{emoji:"🎨",label:layeredText("decoration"),value:[layeredText(options.decoration.coating==='FULL'?'fullCream':options.decoration.coating==='TOP'?'topCream':'bare'),...(options.decoration.nameText&&!options.decoration.dogPortrait?[layeredText('nameOnly')]:[]),...(options.decoration.petName?[options.decoration.petName]:[]),...(options.decoration.creamType?[layeredText('cream')+': '+t(options.decoration.creamType)]:[]),...(options.decoration.fillBetween?[layeredText('between')]:[]),...(options.decoration.sideBones?[layeredText('sideBones')]:[]),...(options.decoration.topBones?[layeredText('topBones')]:[]),...(options.decoration.topRuffles?[layeredText('topRuffles')]:[]),...(options.decoration.paws?[layeredText('paws')]:[]),...(options.decoration.dogPortrait?[layeredText('photoName')]:[])].join(' · ')}]:[]),...(options.decoration?.customRequest?[{emoji:"✏️",label:layeredText("customDesign"),value:options.decoration.customRequest+' · '+layeredText("quote")}]:[])];
+    }
     if (options.productKind === "DONUT_BOX" && Array.isArray(options.donuts)) {
       const donuts = options.donuts.map((piece:any,index:number)=>({emoji:"🍩",label:`Դոնաթ ${index+1}`,value:(formatCakeOptions(piece)||[]).map(detail=>detail.value).join(" · ")}));
       return [...donuts,...(formatCakeOptions({...options,productKind:undefined,donuts:undefined,cakeType:undefined,creamType:undefined,selectedAnimal:undefined,selectedVegetables:undefined})||[])];

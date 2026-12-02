@@ -1,5 +1,7 @@
 "use client";
 
+import { LayeredCakeEditor } from "@/components/layered-cake-editor";
+import { emptyLayeredDraft,uploadLayeredCake,type LayeredCakeDraft } from "@/lib/layered-cake-admin";
 import { StandardTextPicker } from "@/components/standard-text-picker";
 import { randomId } from "@/lib/random-id";
 import {
@@ -51,7 +53,8 @@ type Product = {
   unit_cost: number | null;
   image_path: string;
   additional_image_paths?:string[];
-  product_kind: "CAKE" | "DONUT_BOX";
+  product_kind: "CAKE" | "DONUT_BOX" | "LAYERED_CAKE";
+  layer_config?:LayeredCakeDraft|null;
   cake_size: "MINI" | "MIDI" | "STANDARD" | null;
   has_cream: boolean;
   design_types: Design[];
@@ -389,7 +392,7 @@ export function AdminProducts({
         throw new Error("Լրացրու ապրանքի անունը։");
       }
 
-      if (!Number.isFinite(product.price) || product.price < 0) {
+      if (product.product_kind!=="LAYERED_CAKE"&&(!Number.isFinite(product.price) || product.price < 0)) {
         throw new Error("Մուտքագրիր ճիշտ գին։");
       }
 
@@ -413,7 +416,7 @@ export function AdminProducts({
       }
 
       if (
-        product.section !== "party" &&
+        product.section !== "party" && product.product_kind!=="LAYERED_CAKE" &&
         product.design_types.length === 0
       ) {
         throw new Error("Ընտրիր առնվազն մեկ դիզայն։");
@@ -475,22 +478,24 @@ export function AdminProducts({
         }
         const selectedPath=typeof galleryMain === "string" ? galleryMain : galleryMain ? galleryPaths[(product.additional_image_paths??[]).length+extraImages.indexOf(galleryMain)] : null;
         const cover=selectCatalogCover(path,galleryPaths,selectedPath);
+        const layeredConfig=product.section==="cake"&&product.product_kind==="LAYERED_CAKE"?await uploadLayeredCake(product.layer_config??emptyLayeredDraft(),uploadedPaths):null;
         const donutVariants=product.section === "cake" && product.product_kind === "DONUT_BOX" ? await uploadDonutVariants(product.donut_variants??[],uploadedPaths) : undefined;
         const productPayload = {
             name: product.name.trim(),
             ...(donutVariants ? {donut_variants:donutVariants} : {}),
             ...(product.product_kind === "DONUT_BOX" ? {ingredient_prices:null}:{}),
+            layer_config:layeredConfig,
             product_kind: product.section === "cake" ? product.product_kind || "CAKE" : "CAKE",
-            price: product.price,
+            price: layeredConfig?0:product.price,
             ...(product.section === "cake" && product.product_kind === "DONUT_BOX" ? {donut_three_price:product.donut_three_price??10000} : {}),
             image_path: cover.imagePath,
             ...(["party","cake"].includes(product.section) ? {additional_image_paths:cover.additionalImagePaths} : {}),
             cake_size:
               product.section === "cake" ? product.cake_size : null,
             has_cream:
-              product.section === "party" ? false : product.has_cream,
+              product.section === "party" || layeredConfig ? false : product.has_cream,
             design_types:
-              product.section === "party" ? [] : product.design_types,
+              product.section === "party" ? [] : layeredConfig ? ["STANDARD"] : product.design_types,
             standard_text:
               product.section !== "party" &&
               product.design_types.includes("STANDARD")
@@ -677,7 +682,7 @@ export function AdminProducts({
             </label>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm text-gray-700">
+              {editing.product_kind!=="LAYERED_CAKE"&&<label className="block text-sm text-gray-700">
                 {editing.product_kind === "DONUT_BOX" ? "Մեկ դոնաթի բազային գին · ֏" : "Արժեք · ֏"}
                 <input
                   required
@@ -691,7 +696,7 @@ export function AdminProducts({
                   }
                   className={inputClass}
                 />
-              </label>
+              </label>}
 
               {editing.section === "cake" ? (
                 <label className="block text-sm text-gray-700">
@@ -740,10 +745,12 @@ export function AdminProducts({
               <select value={editing.product_kind || "CAKE"} onChange={event => patch("product_kind", event.target.value as Product["product_kind"])} className={inputClass}>
                 <option value="CAKE">Տորթ</option>
                 <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4 կամ 6 հատ</option>
+                <option value="LAYERED_CAKE">Շերտավոր տորթ · հավաքել շերտերով</option>
               </select>
               {editing.product_kind === "DONUT_BOX" && <span className="mt-2 block text-xs">Նշիր մեկ դոնաթի գինը և 3 հատի փաթեթի գինը։ Ամեն 3-ը հաշվարկվում է փաթեթով, մնացածը՝ հատով։</span>}
             </label>}
 
+            {editing.section === "cake" && editing.product_kind === "LAYERED_CAKE" && <LayeredCakeEditor value={editing.layer_config??emptyLayeredDraft()} onChange={value=>patch("layer_config",value)}/>}
             {editing.section === "cake" && editing.product_kind === "DONUT_BOX" && <DonutVariantsEditor value={editing.donut_variants??[]} onChange={value=>patch("donut_variants",value)}/>}
 
             {editing.section === "cake" && editing.product_kind === "DONUT_BOX" && <label className="block text-sm text-gray-700">
@@ -788,7 +795,7 @@ export function AdminProducts({
               </label>
             )}
 
-            {editing.section !== "party" && (
+            {editing.section !== "party" && editing.product_kind!=="LAYERED_CAKE" && (
               <>
                 <label className="flex items-center gap-3 text-sm text-gray-700">
                   <input
@@ -989,7 +996,7 @@ export function AdminProducts({
                     </h3>
 
                     <p className="mt-2 font-semibold text-[#69429a]">
-                      {Number(product.price).toLocaleString("hy-AM")} ֏
+                      {product.product_kind==="LAYERED_CAKE"?"Գինը՝ ըստ շերտերի":`${Number(product.price).toLocaleString("hy-AM")} ֏`}
                     </p>
 
                     {product.stock_quantity !== null && (

@@ -13,10 +13,11 @@ import { calculateCatalogCakeStartingPrice } from "@/lib/cake-config";
 import Cake from "@/public/cake.png"
 import cakesBanner from "@/public/banner-our-cakes.png"
 
-type Filter = "all" | "small" | "midi" | "standart" | "donuts"
+type Filter = "all" | "small" | "midi" | "standart" | "donuts" | "layered"
 const filters: { value: Filter; label: string }[] = [
   { value: "all", label: "all" },
   { value: "donuts", label: "donuts" },
+  { value: "layered", label: "layeredCakes" },
   { value: "small", label: "mini" },
   { value: "midi", label: "midi" },
   { value: "standart", label: "standard" },
@@ -65,7 +66,7 @@ function ShopContent() {
   const queryFilter = searchParams.get("filter")
   const filter: Filter = filters.find(item => item.value === queryFilter)?.value ?? "all"
   const filteredProducts = useMemo(
-    () => products.filter(product => filter === "all" || (filter === "donuts" ? product.productKind === "DONUT_BOX" : product.productKind !== "DONUT_BOX" && product.category === filter)),
+    () => products.filter(product => filter === "all" || (filter === "donuts" ? product.productKind === "DONUT_BOX" : filter === "layered" ? product.productKind === "LAYERED_CAKE" : product.productKind === "CAKE" && product.category === filter)),
     [products, filter],
   )
 
@@ -138,12 +139,13 @@ function ShopContent() {
                 >
                   <Link href={`/${locale}/product/${encodeURIComponent(product.id)}`} aria-label={`${product.name} — ${copy.details}`} className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#69429a] sm:rounded-3xl"/>
                   <div className="relative aspect-square overflow-hidden">
+                    {product.productKind === "LAYERED_CAKE"&&<span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#69429a]">{t("layeredCakes")}</span>}
                     {product.productKind === "DONUT_BOX" && <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#69429a]">🍩 {dt("sizes")}</span>}
                     <CakeImageSlider key={[product.id,...(product.images??[])].join("|")} card images={product.images?.length?product.images:[product.image]} name={product.name}/>
                   </div>
                   <div className="flex items-end justify-between gap-2 border-t border-[#eee8f4] bg-white px-3 py-3 text-[#69429a] sm:px-5 sm:py-4">
                     <div className="min-w-0">
-                    <span className="mb-1 block text-[10px] font-medium text-[#897597] sm:text-xs">{product.ingredientPrices?(locale === "en"?"From":locale === "ru"?"От":locale === "pl"?"Od":"Սկսած"):basePriceLabel}</span>
+                    <span className="mb-1 block text-[10px] font-medium text-[#897597] sm:text-xs">{product.ingredientPrices||product.productKind==="LAYERED_CAKE"?(locale === "en"?"From":locale === "ru"?"От":locale === "pl"?"Od":"Սկսած"):basePriceLabel}</span>
                     <span className="flex flex-wrap items-baseline gap-1.5 text-lg font-bold tracking-tight sm:text-2xl">
                       {priceFormatter.format(price)}
                       <span className="text-[10px] font-semibold text-[#897597] sm:text-xs">AMD</span>

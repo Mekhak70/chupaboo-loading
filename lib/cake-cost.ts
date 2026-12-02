@@ -16,7 +16,7 @@ export function defaultCakeCosts():CakeCostSettings {
       MINI:profile({box:70,candle:50,bag:100,sticker:70,cream:100,baking:500,advertising:1000},50),
       MIDI:profile({box:170,candle:50,bag:0,sticker:70,cream:200,baking:1000,advertising:1000},100),
       STANDARD:profile({box:400,candle:70,bag:0,sticker:100,cream:300,baking:2000,advertising:1000},250),
-      DONUT:profile(emptyFixed(),null),
+      DONUT:profile({...emptyFixed(),baking:500},null),
     },
   };
 }
@@ -96,6 +96,7 @@ export function calculateSelectedCakeCost(settings:CakeCostSettings,size:CostSiz
 }
 export function calculateOrderCakeCost(settings:CakeCostSettings,options:Record<string,unknown>|null,fallbackSize:CostSize|null,quantity:number) {
   const selection=options??{};
+  if(selection.productKind==="LAYERED_CAKE")return null;
   const size=selection.productKind==="DONUT_BOX"?"DONUT":costSizeFor(selection.cakeSize)??fallbackSize;
   if(!size)return null;
   let recipes:Record<string,unknown>[]=[selection];

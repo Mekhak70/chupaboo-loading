@@ -1,3 +1,4 @@
+import { normalizeLayeredCake,layeredSnapshot,type LayerSelection } from "@/lib/layered-cake";
 import {
   calculateCatalogCakePrice,
   normalizeCake,
@@ -18,6 +19,13 @@ export function deliveryFee(total: number, distance: number) {
     : 1000 + Math.max(0, Math.ceil((distance - 7) / 7)) * 500;
 }
 export function validateOptions(row: Record<string, unknown>, raw: any) {
+  if(row.product_kind==="LAYERED_CAKE"){
+    if(!raw||!Array.isArray(raw.layers))throw Error("Ընտրիր տորթի շերտերը։");
+    const config=normalizeLayeredCake(row.layer_config,path=>`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog-images/${path}`,row.ingredient_prices);
+    const selections:LayerSelection[]=raw.layers.map((part:any)=>({layerId:part.layerId??part.id,cakeType:part.cakeType,selectedAnimal:part.selectedAnimal,selectedVegetables:part.selectedVegetables,creamType:part.creamType}));
+    return layeredSnapshot(config,selections,raw.toppingId??raw.topping?.id??"",raw.decoration);
+  }
+
   const cake = normalizeCake(row, (p) => p);
   if (
     !raw ||

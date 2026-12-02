@@ -1445,6 +1445,9 @@ pieces: {
     ru: "После изучения вашего дизайна мы отдельно сообщим вам стоимость.",
     pl: "Po zapoznaniu się z Twoim projektem poinformujemy Cię osobno o cenie."
   },
+  layeredCakes: {hy:"Շերտավոր տորթեր",en:"Layered cakes",ru:"Слоёные торты",pl:"Torty warstwowe"},
+  cakeLayer: {hy:"Շերտ",en:"Layer",ru:"Слой",pl:"Warstwa"},
+  cakeTopDesign: {hy:"Վերևի դիզայն",en:"Top design",ru:"Верхний дизайн",pl:"Dekoracja na wierzchu"},
   customDesign: {
     hy: "Անհատական դիզայն",
     en: "Custom design",

@@ -1,4 +1,5 @@
 "use client";
+import { LayeredCakeBuilder } from "@/components/layered-cake-builder";
 import { use, useEffect, useRef, useState, type SetStateAction } from "react";
 import { CakeImageSlider } from "@/components/cake-image-slider";
 import Link from "next/link";
@@ -103,7 +104,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
 
   const isDonutBox = product?.productKind === "DONUT_BOX";
   const effectiveDesign=isDonutBox?"":designType;
-  const price=product?(isDonutBox?calculateCatalogDonutBoxPrice(product,visiblePieces,""):calculateCatalogCakePrice(product,{cakeType,creamType,selectedVegetables,selectedAnimal,designType})):0;
+  const price=product&&product.productKind!=="LAYERED_CAKE"?(isDonutBox?calculateCatalogDonutBoxPrice(product,visiblePieces,""):calculateCatalogCakePrice(product,{cakeType,creamType,selectedVegetables,selectedAnimal,designType})):0;
   const filledCount=visiblePieces.filter(piece=>product?.donutVariants?.some(variant=>variant.id===piece.donutVariantId)).length;
   const needsAppearances=isDonutBox&&!!product?.donutVariants?.length&&filledCount<boxCount;
   const productName=product?.name||"";
@@ -175,9 +176,10 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
     }catch(error){alert(error instanceof Error?error.message:dt("addError"));}
     finally{addLock.current=false;setAdding(false);}
   }
-  if(loading||loadedId!==id)return <div role="status" className="flex min-h-screen items-center justify-center text-[#69429a]">{t("loading")||"Բեռնվում է…"}</div>;
+  if((loading&&!product)||loadedId!==id)return <div role="status" className="flex min-h-screen items-center justify-center text-[#69429a]">{t("loading")||"Բեռնվում է…"}</div>;
   if(error)return <div role="alert" className="p-10 text-center"><p className="text-red-600">{error}</p><button onClick={()=>location.reload()} className="mt-4 rounded-xl bg-[#69429a] px-5 py-3 text-white">{dt("retry")}</button></div>;
   if(!product)return notFound();
+  if(product.productKind==="LAYERED_CAKE"&&product.layeredCake)return <LayeredCakeBuilder key={`${product.id}:${JSON.stringify(product.layeredCake)}`} product={product} locale={locale}/>;
 
   // ========== JSX ==========
   return (

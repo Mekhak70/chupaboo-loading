@@ -3,9 +3,9 @@ import { useEffect,useRef,useState,type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { INGREDIENT_GROUPS,INGREDIENT_KEYS,parseIngredientPrices,type IngredientPrices } from "@/lib/ingredient-pricing";
 
-type CakeRow={id:string;name:string;cake_size:string;has_cream:boolean;ingredient_prices:IngredientPrices|null};
+type CakeRow={id:string;name:string;cake_size:string;has_cream:boolean;product_kind:string;ingredient_prices:IngredientPrices|null};
 const errorText=(value:unknown)=>value&&typeof value==='object'&&'message' in value?String(value.message):"Չհաջողվեց պահպանել գները։";
-const draftFor=(cake:CakeRow):Record<string,string>=>Object.fromEntries(INGREDIENT_KEYS.map(key=>[key,cake.ingredient_prices?.[key]?.toString()??(!cake.has_cream&&['DAIRY','PLANTBASEDMILK','PLANTBASED'].includes(key)?'0':'')]));
+const draftFor=(cake:CakeRow):Record<string,string>=>Object.fromEntries(INGREDIENT_KEYS.map(key=>[key,cake.ingredient_prices?.[key]?.toString()??(cake.product_kind!=='LAYERED_CAKE'&&!cake.has_cream&&['DAIRY','PLANTBASEDMILK','PLANTBASED'].includes(key)?'0':'')]));
 const sizes:Record<string,string>={MINI:'Մինի',MIDI:'Միդի',STANDARD:'Ստանդարտ'};
 export function AdminIngredientPrices({onBusyChange}:{onBusyChange?:(busy:boolean)=>void}){
   const [cakes,setCakes]=useState<CakeRow[]>([]);
@@ -24,7 +24,7 @@ export function AdminIngredientPrices({onBusyChange}:{onBusyChange?:(busy:boolea
       try{
         const rows:CakeRow[]=[];
         for(let offset=0;;offset+=500){
-          const {data,error}=await supabase.from('catalog_products').select('id,name,cake_size,has_cream,ingredient_prices').eq('section','cake').eq('product_kind','CAKE').order('sort_order').order('id').range(offset,offset+499);
+          const {data,error}=await supabase.from('catalog_products').select('id,name,cake_size,has_cream,ingredient_prices,product_kind').eq('section','cake').in('product_kind',['CAKE','LAYERED_CAKE']).order('sort_order').order('id').range(offset,offset+499);
           if(error)throw error;
           rows.push(...(data??[]) as CakeRow[]);
           if(!data||data.length<500)break;
@@ -53,7 +53,7 @@ export function AdminIngredientPrices({onBusyChange}:{onBusyChange?:(busy:boolea
     }catch(error){setError(errorText(error));return;}
     lock.current=true;setSaving(true);onBusyChange?.(true);
     try{
-      let query=supabase.from('catalog_products').update({ingredient_prices:prices}).eq('id',cake.id).eq('section','cake').eq('product_kind','CAKE');
+      let query=supabase.from('catalog_products').update({ingredient_prices:prices}).eq('id',cake.id).eq('section','cake').eq('product_kind',cake.product_kind);
       query=cake.ingredient_prices===null?query.is('ingredient_prices',null):query.eq('ingredient_prices',JSON.stringify(cake.ingredient_prices));
       const {data,error}=await query.select('id,ingredient_prices').single();
       if(error)throw new Error(error.code==='PGRST116'?'Գնացուցակը փոխվել է մեկ այլ պատուհանից։ Թարմացրու էջը և կրկին ստուգիր։':error.message);
@@ -72,14 +72,15 @@ export function AdminIngredientPrices({onBusyChange}:{onBusyChange?:(busy:boolea
         <label className="block text-sm font-medium text-gray-700">Ընտրիր տորթը
           <select value={id} onChange={event=>select(event.target.value)} className="mt-2 w-full rounded-xl border border-purple-200 p-3">
             {!cakes.length&&<option value="">Տորթեր չկան</option>}
-            {cakes.map(cake=><option key={cake.id} value={cake.id}>{cake.name} · {sizes[cake.cake_size]??cake.cake_size} · {cake.id.slice(0,8)}{cake.ingredient_prices?' · գները լրացված են':''}</option>)}
+            {cakes.map(cake=><option key={cake.id} value={cake.id}>{cake.name}{cake.product_kind==='LAYERED_CAKE'?' · Շերտավոր':''} · {sizes[cake.cake_size]??cake.cake_size} · {cake.id.slice(0,8)}{cake.ingredient_prices?' · գները լրացված են':''}</option>)}
           </select>
         </label>
         {cake&&<>
           <label className="flex items-center gap-3 rounded-xl bg-purple-50 p-4 text-sm font-semibold text-[#69429a]"><input type="checkbox" checked={enabled} onChange={event=>{setEnabled(event.target.checked);setMessage('');}} className="h-4 w-4 accent-[#69429a]"/>Այս տորթի գինը հաշվել բաղադրիչների գումարով</label>
           {enabled?<>
+            {cake.product_kind==='LAYERED_CAKE'&&<p className="rounded-xl bg-purple-50 p-3 text-sm">Գները մեկ շերտի համար են։ Յուրաքանչյուր շերտը հաշվարկվում է իր բաղադրությամբ, հետո շերտերի արժեքները գումարվում են վերևի դիզայնի գնին։ Քանակով բազային գինն ու նախկին հավելավճարները չեն ավելանում։</p>}
             <p className="text-sm text-gray-600">Լրացրու բոլոր գները։ Եթե որևէ բաղադրիչի գինը ներառված է մյուսներում՝ նշիր 0։ Դատարկ դաշտերով գնացուցակը չի պահպանվի։</p>
-            {INGREDIENT_GROUPS.filter(group=>cake.has_cream||group.name!=='Կրեմ').map(group=><fieldset key={group.name} className="rounded-xl border border-purple-100 p-4">
+            {INGREDIENT_GROUPS.filter(group=>cake.product_kind==='LAYERED_CAKE'||cake.has_cream||group.name!=='Կրեմ').map(group=><fieldset key={group.name} className="rounded-xl border border-purple-100 p-4">
               <legend className="px-2 font-semibold text-[#69429a]">{group.name}</legend>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{group.items.map(([key,label])=><label key={key} className="block text-sm text-gray-600">{label} · ֏<input required type="number" min="0" max="100000000" step="0.01" value={draft[key]??''} onChange={event=>setDraft(previous=>({...previous,[key]:event.target.value}))} className="mt-1 w-full rounded-lg border border-purple-200 px-3 py-2 text-gray-900"/></label>)}</div>
             </fieldset>)}

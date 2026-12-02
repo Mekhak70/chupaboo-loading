@@ -1,5 +1,7 @@
 "use client";
 
+import { LayeredCakeEditor } from "@/components/layered-cake-editor";
+import { emptyLayeredDraft,uploadLayeredCake,type LayeredCakeDraft } from "@/lib/layered-cake-admin";
 import { StandardTextPicker } from "@/components/standard-text-picker";
 import { randomId } from "@/lib/random-id";
 import {
@@ -50,7 +52,7 @@ type ProductForm = {
     donutThreePrice: string;
     unitCost: string;
     cakeSize: CakeSize;
-    productKind: "CAKE" | "DONUT_BOX";
+    productKind: "CAKE" | "DONUT_BOX" | "LAYERED_CAKE";
     hasCream: boolean;
     designs: Design[];
     standardText: string;
@@ -142,6 +144,7 @@ export default function AdminPage() {
 
     const [image, setImage] = useState<File | null>(null);
     const [donutVariants,setDonutVariants]=useState<DonutVariantDraft[]>([]);
+    const [layeredDraft,setLayeredDraft]=useState<LayeredCakeDraft>(emptyLayeredDraft);
     const [extraImages,setExtraImages] = useState<File[]>([]);
   const [galleryMain,setGalleryMain] = useState<File|string|null>(null);
     const [preview, setPreview] = useState("");
@@ -234,7 +237,7 @@ export default function AdminPage() {
         setForm(emptyForm());
         setImage(null);
         setExtraImages([]);setGalleryMain(null);
-        setDonutVariants([]);
+        setDonutVariants([]);setLayeredDraft(emptyLayeredDraft());
         setError("");
         setSuccess("");
 
@@ -305,7 +308,7 @@ export default function AdminPage() {
         setError("");
         setSuccess("");
 
-        const price = Number(form.price);
+        const price = section==="cake"&&form.productKind==="LAYERED_CAKE"?0:Number(form.price);
         const quantity = Number(form.quantity);
         const unitCost = form.unitCost.trim() === "" ? null : Number(form.unitCost);
 
@@ -315,7 +318,7 @@ export default function AdminPage() {
         }
 
         if (
-            !form.price.trim() ||
+            (form.productKind!=="LAYERED_CAKE"&&!form.price.trim()) ||
             !Number.isFinite(price) ||
             price < 0 ||
             price > 9999999999.99
@@ -343,7 +346,7 @@ export default function AdminPage() {
             return;
         }
 
-        if (section !== "party" && form.designs.length === 0) {
+        if (section !== "party" && form.productKind!=="LAYERED_CAKE" && form.designs.length === 0) {
             setError("Ընտրիր առնվազն մեկ դիզայնի տեսակ։");
             return;
         }
@@ -411,22 +414,24 @@ export default function AdminPage() {
 
             const selectedPath=galleryMain instanceof File ? galleryPaths[extraImages.indexOf(galleryMain)] : null;
             const cover=selectCatalogCover(imagePath,galleryPaths,selectedPath);
+            const layeredConfig=section==="cake"&&form.productKind==="LAYERED_CAKE"?await uploadLayeredCake(layeredDraft,uploadedPaths):null;
             const savedVariants=section === "cake" && form.productKind === "DONUT_BOX" ? await uploadDonutVariants(donutVariants,uploadedPaths) : undefined;
             const productPayload = {
                     id,
                     section,
                     name: form.name.trim(),
                     ...(savedVariants ? {donut_variants:savedVariants} : {}),
-                    price,
+                    price:layeredConfig?0:price,
+                    layer_config:layeredConfig,
                     ...(section === "cake" && form.productKind === "DONUT_BOX" ? {donut_three_price:Number(form.donutThreePrice)} : {}),
                     image_path: cover.imagePath,
                     ...(["party","cake"].includes(section) ? {additional_image_paths:cover.additionalImagePaths} : {}),
                     product_kind: section === "cake" ? form.productKind : "CAKE",
                     cake_size: section === "cake" ? form.cakeSize : null,
-                    has_cream: section === "party" ? false : form.hasCream,
+                    has_cream: section === "party" || layeredConfig ? false : form.hasCream,
                     design_types:
                         section === "party"
-                            ? []
+                            ? [] : layeredConfig ? ["STANDARD"]
                             : form.designs.filter(
                                 (design) =>
                                     section === "cake" ||
@@ -457,7 +462,7 @@ export default function AdminPage() {
             setForm(emptyForm());
             setImage(null);
             setExtraImages([]);setGalleryMain(null);
-        setDonutVariants([]);
+        setDonutVariants([]);setLayeredDraft(emptyLayeredDraft());
 
             if (fileRef.current) {
                 fileRef.current.value = "";
@@ -688,7 +693,7 @@ export default function AdminPage() {
                                         </label>
 
                                         <div className="grid gap-5 sm:grid-cols-2">
-                                            <label className="block text-sm font-medium text-gray-700">
+                                            {form.productKind!=="LAYERED_CAKE"&&<label className="block text-sm font-medium text-gray-700">
                                                 Արժեք · ֏ *
                                                 <input
                                                     required
@@ -702,17 +707,19 @@ export default function AdminPage() {
                                                     }
                                                     className={inputClass}
                                                 />
-                                            </label>
+                                            </label>}
 
                                             {section === "cake" && <label className="block text-sm font-medium text-gray-700">
                                                 Ապրանքի ձևաչափը
-                                                <select value={form.productKind} onChange={event => {change("productKind", event.target.value as ProductForm["productKind"]);if(event.target.value === "DONUT_BOX" && !form.price)change("price","3500");}} className={inputClass}>
+                                                <select value={form.productKind} onChange={event => {change("productKind", event.target.value as ProductForm["productKind"]);if(event.target.value === "DONUT_BOX" && !form.price)change("price","3500");if(event.target.value==="LAYERED_CAKE")change("price","0");}} className={inputClass}>
                                                     <option value="CAKE">Տորթ</option>
                                                     <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4 կամ 6 հատ</option>
+                                                    <option value="LAYERED_CAKE">Շերտավոր տորթ · հավաքել շերտերով</option>
                                                 </select>
                                                 {form.productKind === "DONUT_BOX" && <span className="mt-2 block text-xs">Նշիր մեկ դոնաթի գինը և 3 հատի փաթեթի գինը։ Ամեն 3-ը հաշվարկվում է փաթեթով, մնացածը՝ հատով։</span>}
                                             </label>}
 
+                                            {section === "cake" && form.productKind === "LAYERED_CAKE" && <div className="sm:col-span-2"><LayeredCakeEditor value={layeredDraft} onChange={setLayeredDraft}/></div>}
                                             {section === "cake" && form.productKind === "DONUT_BOX" && <div className="sm:col-span-2"><DonutVariantsEditor value={donutVariants} onChange={setDonutVariants}/></div>}
 
                                             {section === "cake" && form.productKind === "DONUT_BOX" && <label className="block text-sm font-medium text-gray-700">
@@ -801,7 +808,7 @@ export default function AdminPage() {
                                             </label>
                                         )}
 
-                                        {section !== "party" && (
+                                        {section !== "party" && form.productKind!=="LAYERED_CAKE" && (
                                             <>
                                                 <label className="flex items-center gap-3 rounded-xl bg-[#f8f6fb] p-4 text-sm font-medium text-gray-700">
                                                     <input
