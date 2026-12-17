@@ -1,3 +1,4 @@
+import { cakeRecipeAdjustment } from "@/lib/cake-recipe-adjustment";
 import { normalizeLayeredCake,layeredStartingPrice,type LayeredCakeConfig } from "@/lib/layered-cake";
 import { parseIngredientPrices, ingredientTotal, type IngredientPrices } from "@/lib/ingredient-pricing";
 export type CakeCategory = "small" | "midi" | "standart";
@@ -45,23 +46,14 @@ export function normalizeCake(row: Record<string, unknown>, publicImageUrl: (pat
       return {id:variant.id,name:variant.name,image:publicImageUrl(variant.image_path),...(price!==undefined?{price}:{})};
     }),
     donutThreePrice: Number(row.donut_three_price ?? 10000),
-    layeredCake:row.product_kind==="LAYERED_CAKE"?normalizeLayeredCake(row.layer_config,publicImageUrl,row.ingredient_prices):undefined,
+    layeredCake:row.product_kind==="LAYERED_CAKE"?normalizeLayeredCake(row.layer_config,publicImageUrl,row.ingredient_prices,true):undefined,
     productKind: row.product_kind === "LAYERED_CAKE"?"LAYERED_CAKE":row.product_kind === "DONUT_BOX" ? "DONUT_BOX" : "CAKE",
     isFeatured: row.is_featured === true };
 }
 // Admin price is the base price of THIS size, with chicken and two regular ingredients.
 // Only option adjustments are scaled; the saved base price is never divided again.
 function ingredientAdjustment(product: CatalogCake, config: CakeConfiguration): number {
-  const meatExtra: Record<string,number> = { CHICKEN: 0, BEEF: 1000, LAMB: 3000, TURKEY: 7000, SALMON: 9000 };
-  let adjustment = config.cakeType === "FRUIT" ? -2000 : config.cakeType === "VEGETABLES" ? -1000 : meatExtra[config.selectedAnimal] ?? 0;
-  for (const ingredient of config.selectedVegetables) {
-    if (["SWEET_POTATO", "MANGO", "ELDERBERRY"].includes(ingredient)) adjustment += 2000;
-  }
-  if (config.selectedVegetables.length === 3) adjustment += 1000;
-  if (product.cream && config.creamType === "PLANTBASEDMILK") adjustment += 3000;
-  const divisor = product.category === "small" ? 3 : product.category === "midi" ? 2 : 1;
-  const roundedAdjustment = Math.round(adjustment / divisor / 500) * 500;
-  return roundedAdjustment;
+  return cakeRecipeAdjustment(product.category,product.cream,config);
 }
 function designAdjustment(product: CatalogCake, design: CakeDesign | ""): number {
   if (design === "NAME_TEXT" && product.designs.includes("NAME_TEXT")) return 500;

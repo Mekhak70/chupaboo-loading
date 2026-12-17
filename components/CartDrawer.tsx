@@ -1,4 +1,6 @@
 "use client";
+import { prepareAdminCakePreviews } from "@/lib/cake-preview-image";
+import type { PatternColor } from "@/lib/layered-cake";
 import { useLayeredText } from "@/components/use-layered-text";
 
 import { X, Minus, Plus, Trash2, ChevronDown, ChevronUp, Info, Truck, MapPin, Phone, Calendar, Clock, CreditCard, Home } from "lucide-react";
@@ -132,6 +134,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const [showDeliveryForm, setShowDeliveryForm] = useState(false);
   const [showMessengerSelector, setShowMessengerSelector] = useState(false);
   const [recordingOrder,setRecordingOrder]=useState(false);
+  const [messengerLink, setMessengerLink] = useState<{ platform: "whatsapp" | "telegram"; href: string } | null>(null);
+  const [checkoutError, setCheckoutError] = useState("");
   const orderLock=useRef(false);
   const checkoutAttempt=useRef<{id:string;payload:string}|null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -334,7 +338,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const formatCakeOptions = (options: any): { emoji: string; label: string; value: string }[] | null => {
     if (!options) return null;
     if(options.productKind==="LAYERED_CAKE"&&Array.isArray(options.layers)){
-      return [...options.layers.map((layer:any,index:number)=>({emoji:"🎂",label:`${t("cakeLayer")} ${index+1}`,value:`${layer.name} · ${(formatCakeOptions({...layer,productKind:undefined})||[]).map(detail=>detail.value).join(" · ")}`})),...(options.topping?.id?[{emoji:"✨",label:t("cakeTopDesign"),value:String(options.topping.name)}]:[]),...(options.decoration?[{emoji:"🎨",label:layeredText("decoration"),value:[layeredText(options.decoration.coating==='FULL'?'fullCream':options.decoration.coating==='TOP'?'topCream':'bare'),...(options.decoration.nameText&&!options.decoration.dogPortrait?[layeredText('nameOnly')]:[]),...(options.decoration.petName?[options.decoration.petName]:[]),...(options.decoration.creamType?[layeredText('cream')+': '+t(options.decoration.creamType)]:[]),...(options.decoration.fillBetween?[layeredText('between')]:[]),...(options.decoration.sideBones?[layeredText('sideBones')]:[]),...(options.decoration.topBones?[layeredText('topBones')]:[]),...(options.decoration.topRuffles?[layeredText('topRuffles')]:[]),...(options.decoration.paws?[layeredText('paws')]:[]),...(options.decoration.dogPortrait?[layeredText('photoName')]:[])].join(' · ')}]:[]),...(options.decoration?.customRequest?[{emoji:"✏️",label:layeredText("customDesign"),value:options.decoration.customRequest+' · '+layeredText("quote")}]:[])];
+      return [...options.layers.map((layer:any,index:number)=>({emoji:"🎂",label:`${t("cakeLayer")} ${index+1}`,value:`${layer.name} · ${(formatCakeOptions({...layer,productKind:undefined})||[]).map(detail=>detail.value).join(" · ")}`})),...(options.topping?.id?[{emoji:"✨",label:t("cakeTopDesign"),value:String(options.topping.name)}]:[]),...(options.decoration?[{emoji:"🎨",label:layeredText("decoration"),value:[layeredText(options.decoration.coating==='FULL'?'fullCream':options.decoration.coating==='TOP'?'topCream':'bare'),...(options.decoration.nameText&&!options.decoration.dogPortrait&&!options.decoration.dogTopper?[layeredText('nameOnly')]:[]),...(options.decoration.christmasTree?[layeredText('christmasTree')]:[]),...(options.decoration.petName&&options.decoration.nameText?[options.decoration.petName]:[]),...(options.decoration.creamType?[layeredText('cream')+': '+t(options.decoration.creamType)]:[]),...(options.decoration.creamType==='DAIRY'&&options.decoration.creamColor?[layeredText("creamShade")+": "+layeredText(("color"+options.decoration.creamColor) as `color${PatternColor}`)]:[]),...(options.decoration.fillBetween?[layeredText('between')]:[]),...(options.decoration.sideBones?[layeredText('sideBones')]:[]),...(options.decoration.topBones?[layeredText('topBones')]:[]),...(options.decoration.topRuffles?[layeredText('topRuffles')]:[]),...(options.decoration.seasonal&&options.decoration.seasonal!=="NONE"?[layeredText(options.decoration.seasonal)]:[]),...(options.decoration.paws?[layeredText('paws')]:[]),...(options.decoration.dogPortrait?[layeredText('photoName')]:[]),...(options.decoration.dogTopper?[layeredText('paperTopper')]:[]),...(options.decoration.pattern&&options.decoration.pattern!=='NONE'?[layeredText(options.decoration.pattern),...(options.decoration.patternColor?[layeredText(('color'+options.decoration.patternColor) as `color${PatternColor}`)]:[])]:[])].join(' · ')}]:[]),...(options.decoration?.customRequest?[{emoji:"✏️",label:layeredText("customDesign"),value:options.decoration.customRequest+' · '+layeredText("quote")}]:[])];
     }
     if (options.productKind === "DONUT_BOX" && Array.isArray(options.donuts)) {
       const donuts = options.donuts.map((piece:any,index:number)=>({emoji:"🍩",label:`Դոնաթ ${index+1}`,value:(formatCakeOptions(piece)||[]).map(detail=>detail.value).join(" · ")}));
@@ -640,6 +644,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     const isDateValid = tempOrderInfo.deliveryDate !== "";
     const isAddressValid = tempOrderInfo.deliveryOption === "pickup" || tempOrderInfo.deliveryAddress.trim() !== "";
 
+    setCheckoutError("");
+    setMessengerLink(null);
     if (isPhoneValid && isDateValid && isAddressValid) {
       setShowMessengerSelector(true);
       setShowDeliveryForm(false);
@@ -679,10 +685,13 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const redirectToMessenger = async (platform:"whatsapp"|"telegram") => {
     if(orderLock.current)return;
-    orderLock.current=true;setRecordingOrder(true);
+    orderLock.current=true;setRecordingOrder(true);setMessengerLink(null);setCheckoutError("");
     try {
       const message=buildOrderMessage(platform);
-      const payload=websiteOrderPayload(cart,tempOrderInfo,discountPercent);
+      const cartForOrder = await prepareAdminCakePreviews(cart).catch(() =>
+        cart.map(item => ({ ...item, options: item.options && { ...item.options, previewImage: undefined } })),
+      );
+      const payload=websiteOrderPayload(cartForOrder,tempOrderInfo,discountPercent);
       const serialized=JSON.stringify(payload);
       if(checkoutAttempt.current?.payload!==serialized)checkoutAttempt.current={id:randomId(),payload:serialized};
       const response=await fetch("/api/checkout-record",{
@@ -690,17 +699,33 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
         body:JSON.stringify({id:checkoutAttempt.current.id,...payload}),
         signal:AbortSignal.timeout(25000),
       });
-      const result=await response.json();
-      if(!response.ok)throw new Error(result.error||t("orderSaveError"));
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.id !== checkoutAttempt.current.id) {
+        setCheckoutError(typeof result?.error === "string" ? result.error : t("orderSaveError"));
+        return;
+      }
       const encodedMessage=encodeURIComponent(message);
-      window.location.href=platform==="whatsapp"?`https://wa.me/37433775750?text=${encodedMessage}`:`https://t.me/Chupaboo?text=${encodedMessage}`;
-      setShowMessengerSelector(false);clearCart();onClose();
-      checkoutAttempt.current=null;
-    }catch(error){
-      console.error("Order registration failed:",error);
-      alert(t("orderSaveError"));
-    }finally{orderLock.current=false;setRecordingOrder(false);}
+      setMessengerLink({
+        platform,
+        href: platform === "whatsapp"
+          ? `https://wa.me/37433775750?text=${encodedMessage}`
+          : `https://t.me/Chupaboo?text=${encodedMessage}`,
+      });
+    } catch {
+      setCheckoutError(t("orderSaveError"));
+    } finally {
+      orderLock.current = false;
+      setRecordingOrder(false);
+    }
   };
+
+  function finishMessengerCheckout() {
+    setMessengerLink(null);
+    setShowMessengerSelector(false);
+    clearCart();
+    onClose();
+    checkoutAttempt.current = null;
+  }
   const deliveryInfo = formatDeliveryInfo();
 
   const isAfter9PM = () => {
@@ -855,6 +880,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                       }
                     }
 
+                    if(item.options?.previewImage)imageUrl=item.options.previewImage;
+
                     return (
                       <motion.div
                         key={`${item.id}-${idx}`}
@@ -899,6 +926,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                                 <span className="text-md font-bold text-[#69429a]">{effectivePrice} {t('currency')}</span>
                               )}
                             </div>
+
 
                             <div className="flex items-center gap-2 mt-2">
                               <button onClick={() => updateQuantity(item.id, (item.quantity || 0) - 1, item.options)} className="border rounded-lg p-1 hover:bg-gray-100 transition">
@@ -1318,7 +1346,14 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                       </p>
 
                       {recordingOrder&&<p role="status" className="mb-3 text-sm text-[#69429a]">{t("loading")}</p>}
-                      <div className="flex flex-col gap-3">
+                      {checkoutError && <p role="alert" className="mb-3 text-sm text-red-700">{checkoutError}</p>}
+                      {messengerLink ? (
+                        <a href={messengerLink.href} target="_blank" rel="noopener noreferrer"
+                          onClick={finishMessengerCheckout}
+                          className="block rounded-xl bg-[#69429a] px-4 py-3.5 font-semibold text-white">
+                          {t(messengerLink.platform === "whatsapp" ? "openWhatsAppOrder" : "openTelegramOrder")}
+                        </a>
+                      ) : <div className="flex flex-col gap-3">
                         <motion.button
                           whileHover={{ scale: 1.02, y: -2 }}
                           whileTap={{ scale: 0.97 }}
@@ -1352,7 +1387,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           </svg>
                           <span>{t('sendViaTelegram') || "Ուղարկել Telegram-ով"}</span>
                         </motion.button>
-                      </div>
+                      </div>}
 
                       <button
                         disabled={recordingOrder}

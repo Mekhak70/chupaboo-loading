@@ -21,7 +21,7 @@ export function deliveryFee(total: number, distance: number) {
 export function validateOptions(row: Record<string, unknown>, raw: any) {
   if(row.product_kind==="LAYERED_CAKE"){
     if(!raw||!Array.isArray(raw.layers))throw Error("Ընտրիր տորթի շերտերը։");
-    const config=normalizeLayeredCake(row.layer_config,path=>`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog-images/${path}`,row.ingredient_prices);
+    const config=normalizeLayeredCake(row.layer_config,path=>`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog-images/${path}`,row.ingredient_prices,true);
     const selections:LayerSelection[]=raw.layers.map((part:any)=>({layerId:part.layerId??part.id,cakeType:part.cakeType,selectedAnimal:part.selectedAnimal,selectedVegetables:part.selectedVegetables,creamType:part.creamType}));
     return layeredSnapshot(config,selections,raw.toppingId??raw.topping?.id??"",raw.decoration);
   }

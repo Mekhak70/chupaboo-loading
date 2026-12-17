@@ -10,11 +10,11 @@ export function websiteOrderPayload(cart:CartItem[], delivery:Delivery, discount
     delivery:{deliveryOption:delivery.deliveryOption,deliveryAddress:delivery.deliveryAddress,
       deliveryDate:delivery.deliveryDate,deliveryTime:delivery.deliveryTime,paymentMethod:delivery.paymentMethod,source:"website"},
     items:cart.map(item=>{
-      const {customImage,...options}=item.options??{};
+      const {customImage,previewImage,...options}=item.options??{};
       return {id:item.id,name:item.name,quantity:item.quantity,
         price:checkoutUnitPrice(item.price,hasCake&&!item.options?.cakeType?discountPercent:0),
-        image:item.image,ingredient:item.ingredient??null,
-        options:{...options,...(customImage?{customImageAttached:true}:{})}};
+        image:typeof previewImage==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(previewImage)&&previewImage.length<=60000?previewImage:item.image,ingredient:item.ingredient??null,
+        options:{...options,...(customImage?{customImageAttached:true}:{}),...(previewImage?{previewImageAttached:true}:{})}};
     }),
   };
 }

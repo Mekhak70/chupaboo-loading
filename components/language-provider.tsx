@@ -427,6 +427,14 @@ productNaturalFreshIngredients: {
   ru: "Из натуральных и свежих ингредиентов",
   pl: "Z naturalnych i świeżych składników"
 },
+openWhatsAppOrder: {
+  hy: "Բացել պատվերը WhatsApp-ում", en: "Open order in WhatsApp",
+  ru: "Открыть заказ в WhatsApp", pl: "Otwórz zamówienie w WhatsApp",
+},
+openTelegramOrder: {
+  hy: "Բացել պատվերը Telegram-ում", en: "Open order in Telegram",
+  ru: "Открыть заказ в Telegram", pl: "Otwórz zamówienie w Telegramie",
+},
 orderSaveError: {
   hy: "Պատվերը չհաջողվեց պահպանել։ Զամբյուղը պահպանված է․ խնդրում ենք կրկին փորձել։",
   en: "Could not save your order. Your cart is unchanged; please try again.",

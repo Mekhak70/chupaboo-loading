@@ -4,7 +4,11 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   // Reject browser cross-origin submissions. Public orders still need admin confirmation.
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
+  // The development server may resolve its internal URL to localhost on LAN.
+  const isLocalPreview = process.env.NODE_ENV === "development" &&
+    origin === process.env.CHECKOUT_DEV_ORIGIN &&
+    request.headers.get("sec-fetch-site") === "same-origin";
+  if (origin && origin !== request.nextUrl.origin && !isLocalPreview) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

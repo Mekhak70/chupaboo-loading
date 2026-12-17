@@ -3,15 +3,22 @@ const assert=require('node:assert/strict');
 const ts=require('typescript');
 function load(file,requireDependency=require){
   const module={exports:{}};
-  const compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+  const compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   new Function('require','module','exports',compiled)(requireDependency,module,module.exports);
   return module.exports;
 }
+const adjustment=load('lib/cake-recipe-adjustment.ts');
+const motif=load('components/cake-pattern-motif.tsx');
 const ingredients=load('lib/ingredient-pricing.ts');
-const layer=load('lib/layered-cake.ts',id=>id==='@/lib/ingredient-pricing'?ingredients:require(id));
+const layer=load('lib/layered-cake.ts',id=>id==='@/lib/cake-recipe-adjustment'?adjustment:id==='@/lib/ingredient-pricing'?ingredients:require(id));
 const records={...layer.emptyLayeredCake(),layers:[{id:'plain',name:'Plain',price:0,image_path:'catalog/plain.png'},{id:'premium',name:'Premium',price:300,image_path:'catalog/premium.png'}],toppings:[{id:'standard',name:'Standard',price:0,image_path:'catalog/standard.png'},{id:'photo',name:'Photo',price:5000,image_path:'catalog/photo.png'}]};
 layer.validateLayeredRecords(records);
 const config=layer.normalizeLayeredCake(records,path=>'https://example.test/'+path);
+const exampleRecords={...records,examples:[{id:'sample',name:'Cake example',image_path:'catalog/example.jpg',price:0}]};
+assert.equal(layer.normalizeLayeredCake(exampleRecords,p=>'https://example.test/'+p).examples[0].image,'https://example.test/catalog/example.jpg');
+assert.deepEqual(config.examples,[]);
+assert.throws(()=>layer.validateLayeredRecords({...records,examples:[{id:'bad',name:'Bad',image_path:'https://other.test/x.jpg',price:0}]}));
+
 for(const [count,price] of [[1,6500],[2,11000],[3,15000],[4,19000],[5,23000],[20,83000]]){
   assert.equal(layer.layeredCakePrice(config,Array.from({length:count},()=>layer.defaultLayerSelection('plain')),'standard'),price);
 }
@@ -30,14 +37,14 @@ assert.throws(()=>layer.layeredCakePrice(config,[{...layer.defaultLayerSelection
 assert.throws(()=>layer.layeredCakePrice(config,[{...layer.defaultLayerSelection('plain'),selectedVegetables:['POTATO','POTATO']}],'standard'));
 assert.throws(()=>layer.layeredCakePrice({...config,maxLayers:1},[layer.defaultLayerSelection('plain'),layer.defaultLayerSelection('plain')],'standard'));
 for(const invalid of [{...records,minLayers:0},{...records,pricing:{...records.pricing,one:-1}},{...records,ingredientExtras:{UNKNOWN:10}},{...records,layers:[{...records.layers[0],price:null}]},{...records,toppings:[]}])assert.throws(()=>layer.validateLayeredRecords(invalid));
-const cake=load('lib/cake-config.ts',id=>id==='@/lib/layered-cake'?layer:id==='@/lib/ingredient-pricing'?ingredients:require(id));
+const cake=load('lib/cake-config.ts',id=>id==='@/lib/cake-recipe-adjustment'?adjustment:id==='@/lib/layered-cake'?layer:id==='@/lib/ingredient-pricing'?ingredients:require(id));
 const normalized=cake.normalizeCake({id:'test',name:'Layered',price:0,product_kind:'LAYERED_CAKE',layer_config:records,design_types:['STANDARD'],cake_size:'STANDARD'},p=>p);
-assert.equal(normalized.productKind,'LAYERED_CAKE');assert.equal(cake.calculateCatalogCakeStartingPrice(normalized),6500);
+assert.equal(normalized.productKind,'LAYERED_CAKE');assert.equal(cake.calculateCatalogCakeStartingPrice(normalized),3500);
 assert.throws(()=>cake.calculateCatalogCakePrice(normalized,{}));
 const mobileCake=load('lib/mobile-cake-config.ts',id=>(id==='@/lib/ingredient-pricing'||id==='./ingredient-pricing')?ingredients:require(id));
-const mobile=load('lib/mobile-commerce.ts',id=>id==='@/lib/layered-cake'?layer:id==='./mobile-cake-config'?mobileCake:require(id));
-const mobileSnapshot=mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},layer.layeredSnapshot(config,[layer.defaultLayerSelection('plain')],'photo').options);
-assert.equal(mobileSnapshot.price,11500);assert.equal(mobileSnapshot.options.layers[0].selectedAnimal,'CHICKEN');
+const mobile=load('lib/mobile-commerce.ts',id=>id==='@/lib/cake-recipe-adjustment'?adjustment:id==='@/lib/layered-cake'?layer:id==='./mobile-cake-config'?mobileCake:require(id));
+const mobileSnapshot=mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},layer.layeredSnapshot(config,[layer.defaultLayerSelection('plain'),layer.defaultLayerSelection('plain')],'photo').options);
+assert.equal(mobileSnapshot.price,14500);assert.equal(mobileSnapshot.options.layers[0].selectedAnimal,'CHICKEN');
 assert.throws(()=>mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},{layers:[],toppingId:'standard'}));
 const standard=cake.normalizeCake({id:'standard',name:'Cake',price:12000,cake_size:'STANDARD',has_cream:true,design_types:['STANDARD']},p=>p);
 assert.equal(cake.calculateCatalogCakePrice(standard,{...layer.defaultLayerSelection('plain'),designType:'STANDARD'}),12000);
@@ -54,7 +61,7 @@ assert.equal(layer.layerExtras(byIngredients,beef),3300);
 assert.equal(layer.layeredCakePrice(byIngredients,[chicken,beef],'standard'),5600);
 assert.equal(layer.layeredCakePrice(byIngredients,[chicken,beef],'photo'),10600);
 assert.equal(layer.layeredSnapshot(byIngredients,[beef],'standard').options.layerBasePrice,0);
-assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records,ingredient_prices:fullPrices},layer.layeredSnapshot(byIngredients,[chicken,beef],'photo').options).price,10600);
+assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records,ingredient_prices:fullPrices},layer.layeredSnapshot(byIngredients,[chicken,beef],'photo').options).price,15700);
 console.log('Per-layer full ingredient pricing and server parity passed.');
 
 // Independent design choices and cream filling are priced once in the shared model.
@@ -68,7 +75,7 @@ const decorated=layer.layeredSnapshot(designed,[chicken,beef],'',{...bare,coatin
 assert.equal(decorated.options.decorationPrice,1300);assert(decorated.options.customDesignNeedsQuote);
 assert.throws(()=>layer.layeredCakePrice(designed,[chicken],'',{...bare,coating:'INVALID'}));
 assert.throws(()=>layer.layeredCakePrice(designed,[chicken],'',{...bare,customRequest:'x'.repeat(2001)}));
-assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:{...records,designPrices:designed.designPrices},ingredient_prices:fullPrices},decorated.options).price,6900);
+assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:{...records,designPrices:designed.designPrices},ingredient_prices:fullPrices},decorated.options).price,15700);
 console.log('Constructor pricing passed: top/full coating, decoration combinations, filling, custom quote and server recalculation.');
 
 assert.deepEqual(layer.toggleLayerIngredient(['POTATO','CARROT'],'BROCCOLI'),['CARROT','BROCCOLI']);
@@ -98,7 +105,7 @@ async function checkBuilder(){
   const hooks={...React,useEffect(){},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];},useRef(initial){const i=cursor++;if(!(i in slots))slots[i]={current:initial};return slots[i];}};
   let fixture={...normalized,layeredCake:{...customized,ingredientPrices:fullPrices,designPrices:{topCream:700,fullCream:500,paws:300,bones:250,dogPortrait:1500,nameText:500}}};
   const noop=()=>null;
-  const dependencies={react:hooks,'@/components/language-provider':{useLanguage:()=>({t:key=>key})},'@/components/cart-context':{useCart:()=>({addToCart:item=>cart.push(item),orderInfo:{}})},'@/components/use-layered-text':{useLayeredText:()=>((key,values={})=>key+(values.n===undefined?'':' '+values.n))},'@/components/CartDrawer':{CartDrawer:noop},'@/components/layered-cake-preview':{LayeredCakePreview:noop},'@/components/cake-builder-spotlight':{CakeBuilderSpotlight:noop},'@/lib/catalog-cakes':{getCatalogCake:async()=>fixture},'@/lib/ingredient-pricing':ingredients,'@/lib/layered-cake':layer};
+  const dependencies={'@/lib/cake-preview-image':{captureCakePreview:async()=>undefined},'@/components/cake-pattern-motif':motif,react:hooks,'@/components/language-provider':{useLanguage:()=>({t:key=>key})},'@/components/cart-context':{useCart:()=>({addToCart:item=>cart.push(item),orderInfo:{}})},'@/components/use-layered-text':{useLayeredText:()=>((key,values={})=>key+(values.n===undefined?'':' '+values.n))},'@/components/CartDrawer':{CartDrawer:noop},'@/components/layered-cake-preview':{LayeredCakePreview:noop},'@/components/cake-builder-spotlight':{CakeBuilderSpotlight:noop},'@/lib/catalog-cakes':{getCatalogCake:async()=>fixture},'@/lib/ingredient-pricing':ingredients,'@/lib/layered-cake':layer};
   const m={exports:{}};
   const compiled=ts.transpileModule(fs.readFileSync('components/layered-cake-builder.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
   new Function('require','module','exports',compiled)(id=>dependencies[id]??require(id),m,m.exports);
@@ -162,11 +169,11 @@ async function checkBuilder(){
   all(tree).find(node=>node.type==='input'&&node.props.type==='checkbox').props.onChange({target:{checked:true}});render();
   button(node=>text(node)==='addCart').props.onClick();await Promise.resolve();await Promise.resolve();render();
   assert.equal(cart[2].options.decoration.coating,'FULL');assert(cart[2].options.decoration.paws);assert(cart[2].options.decoration.dogPortrait);assert.equal(cart[2].price,9100);assert.deepEqual(cart[2].options.layers.map(part=>part.creamType),['PLANTBASED','PLANTBASED','']);
-  button(node=>text(node).includes('sideBones')).props.onClick();render();
+  assert(!all(tree).some(node=>node.type==='button'&&text(node).includes('sideBones')));
+  button(node=>text(node).includes('paws')).props.onClick();render();
   assert.equal(button(node=>text(node).includes('paws')).props['aria-pressed'],false);
-  assert.equal(button(node=>text(node).includes('sideBones')).props['aria-pressed'],true);
   button(node=>text(node)==='addCart').props.onClick();await Promise.resolve();await Promise.resolve();render();
-  assert.equal(cart[3].price,9050);assert.equal(cart[3].options.decoration.paws,false);assert(cart[3].options.decoration.sideBones);assert(cart[3].options.decoration.topBones);
+  assert.equal(cart[3].price,8800);assert.equal(cart[3].options.decoration.paws,false);assert(!cart[3].options.decoration.sideBones);assert(cart[3].options.decoration.topBones);
   fixture={...fixture,layeredCake:{...config,layers:[config.layers[0]]}};slots.length=0;render();
   for(let count=2;count<=4;count++){button(node=>text(node)==='add').props.onClick();render();assert.equal(slots[0].length,count);}
   assert(slots[0].every(item=>item.layerId==='plain'));
@@ -177,6 +184,23 @@ async function checkBuilder(){
   assert(all(tree).some(node=>node.props.role==='status'&&text(node).includes('guideAdd')));
   console.log('Guide restarts after refresh; top-only coating updates price and order details: passed.');
   console.log('Single uploaded layer repeated four times with independent recipes: passed.');
+  fixture={...normalized};slots.length=0;render();
+  assert.equal(slots[0].length,2);
+  assert(all(tree).filter(node=>node.type==='button'&&String(node.props['aria-label']).startsWith('remove')).every(node=>node.props.disabled));
+  for(let count=3;count<=5;count++){button(node=>text(node)==='add').props.onClick();render();assert.equal(slots[0].length,count);}
+  assert(button(node=>text(node)==='add').props.disabled);
+  button(node=>text(node)==='add').props.onClick();render();assert.equal(slots[0].length,5);
+  button(node=>text(node).includes('paperTopper')).props.onClick();render();
+  assert.equal(button(node=>text(node).includes('paperTopper')).props['aria-pressed'],true);
+  button(node=>text(node).includes('photoName')).props.onClick();render();
+  assert.equal(button(node=>text(node).includes('paperTopper')).props['aria-pressed'],false);
+  assert.equal(button(node=>text(node).includes('photoName')).props['aria-pressed'],true);
+  button(node=>text(node).includes('BEADS')).props.onClick();render();
+  assert.equal(button(node=>text(node).includes('BEADS')).props['aria-pressed'],true);
+  button(node=>node.props['aria-label']==='colorROSE').props.onClick();render();
+  assert.equal(button(node=>node.props['aria-label']==='colorROSE').props['aria-pressed'],true);
+  button(node=>text(node)==='NONE').props.onClick();render();
+  assert.equal(button(node=>text(node).includes('BEADS')).props['aria-pressed'],false);
   console.log('Builder interaction tests passed: adding layers, independent recipes, reordering, top design, quantity and cart snapshot.');
 }
 checkBuilder().catch(error=>{console.error(error);process.exitCode=1;});
@@ -198,51 +222,166 @@ checkBuilder().catch(error=>{console.error(error);process.exitCode=1;});
  const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
  const preview={exports:{}};
  const js=ts.transpileModule(fs.readFileSync('components/layered-cake-preview.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
- new Function('require','module','exports',js)(id=>id==='@/components/use-layered-text'?{useLayeredText:()=>key=>key}:id==='@/lib/layered-cake'?layer:require(id),preview,preview.exports);
- const draw=decoration=>renderToStaticMarkup(React.createElement(preview.exports.LayeredCakePreview,{layers:[config.layers[0],config.layers[0]],recipes:[chicken,beef],decoration}));
+ new Function('require','module','exports',js)(id=>id==='@/components/cake-pattern-motif'?motif:id==='@/components/use-layered-text'?{useLayeredText:()=>key=>key}:id==='@/lib/layered-cake'?layer:require(id),preview,preview.exports);
+ const draw=(decoration,count=2)=>renderToStaticMarkup(React.createElement(preview.exports.LayeredCakePreview,{layers:Array.from({length:count},()=>config.layers[0]),recipes:Array.from({length:count},(_,i)=>i%2?beef:chicken),decoration}));
+ for(const seasonal of ['SNOWFLAKES','TREES']){
+  const festive=draw({...bare,seasonal,paws:true,pattern:'SHELLS',coating:'FULL'},4);
+  assert.equal((festive.match(/data-cake-decoration="seasonal"/g)||[]).length,24);
+  assert.equal((festive.match(/data-cake-decoration="paw"/g)||[]).length,0);
+  assert.equal((festive.match(/data-cake-decoration="seasonal-bone"/g)||[]).length,24);
+ }
  const plain=draw(bare),full=draw({...bare,coating:'FULL',paws:true,dogPortrait:true});
  assert.equal((plain.match(/data-cake-layer=/g)||[]).length,2);
  assert(plain.includes('data-filling="yes"'));assert(!plain.includes('<img'));
- assert(full.includes('data-coating="FULL"'));assert(full.includes('dog-fur'));
+ for(const pattern of ['RUFFLES','SHELLS']){
+  const patterned=draw({...bare,coating:"FULL",dogTopper:true,pattern});
+  const uncoated=draw({...bare,coating:"NONE",dogTopper:true,pattern},5);
+  assert(!uncoated.includes(`data-cake-decoration="pattern-${pattern}"`));
+  assert(!uncoated.includes('data-cake-decoration="shoulder-ruffles"'));
+  assert.equal((patterned.match(new RegExp(`data-cake-decoration="pattern-${pattern}"`,'g'))||[]).length,0);
+ }
+ assert(!draw({...bare,pattern:'NONE'}).includes('data-cake-decoration="pattern-'));
+ for(const count of [2,3,4,5]){
+  const noPattern=draw({...bare,coating:'FULL',dogTopper:true,pattern:'NONE'},count);
+  assert(!noPattern.includes('data-cake-decoration="ruffles"'));
+  assert(!noPattern.includes('data-cake-decoration="shoulder-ruffles"'));
+  assert(!noPattern.includes('data-cake-decoration="pattern-'));
+ }
+ const tiered=draw({...bare,coating:'FULL',dogTopper:true,paws:true,pattern:'RUFFLES',patternColor:'ROSE'},5);
+ const diameters=[...tiered.matchAll(/data-layer-diameter="(\d+)"/g)].map(match=>Number(match[1]));
+ assert.deepEqual(diameters,[210,210,210,172,172]);
+ for(const [count,widths] of [[2,[210,172]],[3,[210,210,172]],[4,[210,210,172,172]],[5,[210,210,210,172,172]]]){
+  const markup=draw({...bare,coating:"FULL",paws:true,pattern:"RUFFLES"},count);
+  assert.deepEqual([...markup.matchAll(/data-layer-diameter="(\d+)"/g)].map(match=>Number(match[1])),widths);
+  assert.deepEqual(Array.from({length:count},(_,index)=>layer.cakeLayerDiameter(index,210,count)),widths);
+  assert.equal((markup.match(/data-cake-decoration="shoulder-ruffles"/g)||[]).length,1);
+ }
+ assert.equal((tiered.match(/data-pattern-band="upper"/g)||[]).length,0);
+ assert.equal((tiered.match(/data-paw-band="center"/g)||[]).length,30);
+ assert.equal((tiered.match(/data-paw-band="lower"/g)||[]).length,0);
+ assert(tiered.includes('data-pattern-color="#efc2d0"'));
+ for(let i=0;i<5;i++)assert(tiered.includes(`top:${150-(i+1)*30+((30-16)/2)}px`));
+ const paper=draw({...bare,dogTopper:true,nameText:true,petName:'Luna'});
+ assert(paper.includes('data-cake-decoration="paper-topper"'));
+ assert(paper.includes('data-cake-decoration="mini-top-cake"'));
+ assert(paper.includes('rotateY(180deg) translateZ(1px)'));
+ assert(!paper.includes('data-cake-decoration="dog-portrait"'));
+ assert(full.includes('data-coating="FULL"'));assert(full.includes('data-cake-decoration="dog-portrait"'));assert(!full.includes('data-cake-decoration="hearts"'));
  const named=draw({...bare,nameText:true,petName:'Luna'});
  assert.equal((named.match(/data-cake-decoration="bone"/g)||[]).length,0);
  assert.equal((named.match(/data-cake-decoration="top-bones"/g)||[]).length,1);
- const sideBones=draw({...bare,bones:true});assert.equal((sideBones.match(/data-cake-decoration="bone"/g)||[]).length,6);assert(!sideBones.includes('data-cake-decoration="top-bones"'));
+ assert.equal((named.match(/data-cake-decoration="top-bone"/g)||[]).length,8);
+ for(const angle of [90,135,180,225,270,315,360,405])assert(named.includes(`rotate(${angle}deg)`));
+ const sideBones=draw({...bare,bones:true});assert.equal((sideBones.match(/data-cake-decoration="bone"/g)||[]).length,0);assert(!sideBones.includes('data-cake-decoration="top-bones"'));
  assert(!named.includes('data-cake-decoration="ruffles"'));
  assert(named.includes('font-size:36px'));assert(named.includes('Luna'));
  assert(!full.includes('data-cake-decoration="bone"'));
  const pawRows=[...full.matchAll(/data-cake-decoration="paw"[^>]*style="([^"]*)"/g)].map(match=>match[1].match(/top:([^;]+)/)?.[1]);
- assert.equal(pawRows.length,6);assert.equal(new Set(pawRows).size,1);
+ assert.equal(pawRows.length,12);assert.equal(new Set(pawRows).size,2);
  assert(!layer.cakeDecorationFeatures({...bare,nameText:true}).sideBones);
  assert(layer.cakeDecorationFeatures({...bare,nameText:true}).topBones);
  assert(layer.cakeDecorationFeatures({...bare,dogPortrait:true}).topBones);
  assert(layer.cakeDecorationFeatures({...bare,bones:true}).sideBones);
  assert(layer.cakeDecorationFeatures({...bare,coating:'FULL'}).topRuffles);
  assert(!layer.cakeDecorationFeatures({...bare,nameText:true,dogPortrait:true}).sideBones);
- assert.equal((full.match(/data-cake-decoration="paw"/g)||[]).length,6);
- assert.equal((full.match(/data-cake-decoration="ruffles"/g)||[]).length,1);
+ assert.equal((full.match(/data-cake-decoration="paw"/g)||[]).length,12);
+ assert.equal((full.match(/data-cake-decoration="ruffles"/g)||[]).length,0);
  console.log('3D render checks passed: vector layers, cream filling, full coating, side paws and top portrait.');
 }
 
 // Exercise the actual dimming portal and its automatic step timer with deterministic DOM geometry.
 {
  const saved={window:global.window,document:global.document,requestAnimationFrame:global.requestAnimationFrame,cancelAnimationFrame:global.cancelAnimationFrame};
- let rect={left:80,top:150,right:480,bottom:500},timer,advanced=0,closed=0,cleared=false,cursor=0,setup;
+ let rect={left:80,top:150,right:480,bottom:500},timer,advanced=0,closed=0,cleared=false,cursor=0,setups=[];
  const state=[],listeners=new Map(),body={};
  global.window={innerWidth:1000,innerHeight:800,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),setTimeout:(fn,ms)=>{assert.equal(ms,3500);timer=fn;return 1;},clearTimeout:()=>{cleared=true;}};
- global.document={body,querySelector:selector=>{assert(selector.includes('data-cake-guide-step="0"'));return {getBoundingClientRect:()=>rect};}};
+ global.document={body,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),querySelector:selector=>{assert(selector.includes('data-cake-guide-step="0"'));return {getBoundingClientRect:()=>rect};}};
  global.requestAnimationFrame=fn=>{fn();return 1;};global.cancelAnimationFrame=()=>{};
- const react={...require('react'),useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return [state[i],next=>{state[i]=next;}];},useRef(initial){const i=cursor++;if(!(i in state))state[i]={current:initial};return state[i];},useEffect(fn){setup=fn;}};
+ const react={...require('react'),useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return [state[i],next=>{state[i]=next;}];},useRef(initial){const i=cursor++;if(!(i in state))state[i]={current:initial};return state[i];},useEffect(fn){setups.push(fn);}};
  const m={exports:{}},js=ts.transpileModule(fs.readFileSync('components/cake-builder-spotlight.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
  new Function('require','module','exports',js)(id=>id==='react'?react:id==='react-dom'?{createPortal:(node,target)=>{assert.equal(target,body);return node;}}:require(id),m,m.exports);
- const render=step=>{cursor=0;return m.exports.CakeBuilderSpotlight({step,onAdvance:()=>advanced++,onClose:()=>closed++,closeLabel:'Close tips'});};
+ const render=step=>{cursor=0;setups=[];return m.exports.CakeBuilderSpotlight({step,onAdvance:()=>advanced++,onClose:()=>closed++,closeLabel:'Close tips'});};
  try{
-  assert.equal(render(0),null);const cleanup=setup();let node=render(0);
+  assert.equal(render(0),null);const cleanup=setups[0]();let node=render(0);
+  const outsideCleanup=setups[1]();
+  let blocked=false;listeners.get("click")({clientX:100,clientY:200,preventDefault(){blocked=true;},stopPropagation(){}});assert.equal(closed,0);assert.equal(blocked,false);
+  listeners.get("click")({clientX:10,clientY:10,preventDefault(){blocked=true;},stopPropagation(){}});assert.equal(closed,1);assert(blocked);outsideCleanup();
   assert.equal(node.props.style.zIndex,10000);assert.equal(node.props.style.pointerEvents,'none');assert(node.props.style.boxShadow.includes('9999px'));
   assert.equal(node.props.style.top,144);assert.equal(node.props.style.left,74);
   rect={...rect,top:190};listeners.get('scroll')();node=render(0);assert.equal(node.props.style.top,184);
-  node.props.children.props.onClick();assert.equal(closed,1);assert.equal(node.props.children.props.style.pointerEvents,'auto');
+  node.props.children.props.onClick();assert.equal(closed,2);assert.equal(node.props.children.props.style.pointerEvents,'auto');
   timer();assert.equal(advanced,1);cleanup();assert(cleared);assert.equal(listeners.size,0);assert.equal(render(null),null);
   console.log('Spotlight checks passed: real screen dimmer, clear target, scrolling, timed advance and cleanup.');
  }finally{for(const [key,value] of Object.entries(saved)){if(value===undefined)delete global[key];else global[key]=value;}}
 }
+
+// Production pricing: independent recipes, decreasing layer prices and 2–5 limits.
+const catalogConfig=normalized.layeredCake;
+const plain={...layer.defaultLayerSelection('plain'),creamType:''};
+for(const [size,base,totals] of [['MIDI',3000,[5500,7500,9500,11500]],['STANDARD',5000,[9500,13500,17500,21500]]]){
+ const decoration={...layer.emptyDecoration(),size};
+ for(let count=2;count<=5;count++){
+  const recipes=Array.from({length:count},()=>({...plain}));
+  const snap=layer.layeredSnapshot(catalogConfig,recipes,'',decoration);
+  assert.equal(snap.price,totals[count-2]);
+  assert.deepEqual(snap.options.layers.map(part=>part.extras),recipes.map((_,i)=>base-500*Math.min(i,2)));
+  assert.equal(snap.options.cakeSize,size==='MIDI'?'midi':'standart');
+  assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},snap.options).price,snap.price);
+ }
+ for(let count=2;count<=5;count++){
+  const recipes=Array.from({length:count},()=>({...plain}));
+  const full={...decoration,coating:'FULL'};
+  const snap=layer.layeredSnapshot(catalogConfig,recipes,'',full);
+  assert.equal(snap.options.decorationPrice,count*1000);
+  assert.equal(snap.price,totals[count-2]+count*1000);
+  assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},snap.options).price,snap.price);
+  assert.equal(layer.decorationPrice({...catalogConfig,designPrices:{fullCream:2300,dogTopper:7000}},count,{...full,dogTopper:true}),count*1000+3000);
+ }
+ assert.equal(layer.decorationPrice(catalogConfig,5,{...decoration,coating:'TOP'}),1000);
+ const paws={...decoration,paws:true};
+ const pawFee=3000;
+ for(const seasonal of ['SNOWFLAKES','TREES','HEARTS']){
+  const chosen=layer.layeredSnapshot(catalogConfig,[plain,plain],'',{...decoration,seasonal});
+  assert.equal(chosen.options.decorationPrice,3000);
+  assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},chosen.options).price,totals[0]+3000);
+ }
+ const tree=layer.layeredSnapshot(catalogConfig,[plain,plain],'',{...decoration,christmasTree:true,nameText:false,dogPortrait:false,dogTopper:false});
+ assert.equal(tree.options.decorationPrice,3000);
+ assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},tree.options).price,totals[0]+3000);
+ const withPaws=layer.layeredSnapshot(catalogConfig,[plain,plain],'',paws);
+ assert.equal(withPaws.price,totals[0]+pawFee);
+ assert.equal(withPaws.options.decorationPrice,pawFee);
+ assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},withPaws.options).price,withPaws.price);
+ assert.equal(layer.decorationPrice({...catalogConfig,designPrices:{paws:0}},5,paws),pawFee);
+ const beef={...plain,selectedAnimal:'BEEF'};
+ assert.equal(layer.layeredCakePrice(catalogConfig,[plain,beef],'',decoration),totals[0]+(size==='MIDI'?500:1000));
+ assert.equal(layer.layeredCakePrice(catalogConfig,[beef,plain],'',decoration),totals[0]+(size==='MIDI'?500:1000));
+ for(const count of [0,1,6])assert.throws(()=>layer.layeredCakePrice(catalogConfig,Array.from({length:count},()=>plain),'',decoration));
+}
+assert.equal(catalogConfig.minLayers,2);assert.equal(catalogConfig.maxLayers,5);
+assert.throws(()=>layer.layeredCakePrice(catalogConfig,[plain,plain],'',{...layer.emptyDecoration(),size:'FAKE'}));
+assert.notDeepEqual(layer.layerRecipeColors(plain),layer.layerRecipeColors({...plain,selectedAnimal:'BEEF'}));
+console.log('Progressive layer pricing, 2–5 limits, recipe surcharges and server parity passed.');
+
+const topperDecoration={...layer.emptyDecoration(),dogTopper:true,nameText:true,petName:'Luna',size:'MIDI'};
+const topperOrder=layer.layeredSnapshot(catalogConfig,[plain,plain],'',topperDecoration);
+assert.equal(topperOrder.options.decorationPrice,3000);
+assert.equal(topperOrder.price,8500);
+assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},topperOrder.options).price,8500);
+assert.throws(()=>layer.layeredCakePrice(catalogConfig,[plain,plain],'',{...topperDecoration,dogPortrait:true}));
+assert.throws(()=>layer.layeredCakePrice(catalogConfig,[plain,plain],'',{...topperDecoration,dogTopper:'yes'}));
+console.log('Paper dog topper and miniature cake: 3,000 once, name included, exclusive selection and server parity passed.');
+
+const patternedConfig={...catalogConfig,designPrices:{GARLAND:800,CONFETTI:600,RUFFLES:900,SHELLS:700}};
+for(const pattern of ['GARLAND','CONFETTI','RUFFLES','SHELLS']){
+ const deco={...topperDecoration,pattern,patternColor:'SAGE'};
+ const snap=layer.layeredSnapshot(patternedConfig,[plain,plain],'',deco);
+ assert.equal(snap.options.decoration.pattern,pattern);
+ assert.equal(snap.options.decoration.patternColor,"SAGE");
+ assert.equal(snap.options.decorationPrice,3000+patternedConfig.designPrices[pattern]);
+ assert.equal(mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:{...records,designPrices:patternedConfig.designPrices}},snap.options).price,snap.price);
+}
+assert.throws(()=>layer.layeredCakePrice(catalogConfig,[plain,plain],'',{...topperDecoration,pattern:'UNKNOWN'}));
+console.log('Pattern catalog: previews, selection/reset, snapshots, admin prices and server parity passed.');
+
+assert.throws(()=>layer.layeredCakePrice(catalogConfig,[plain,plain],"",{...topperDecoration,pattern:"RUFFLES",patternColor:"UNKNOWN"}));
