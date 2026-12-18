@@ -13,7 +13,7 @@ export type CakePattern=typeof CAKE_PATTERNS[number]|"SHELLS"|"RUFFLES"|"GARLAND
 export interface CakeDecoration {creamColor?:typeof DAIRY_COLORS[number]["id"];seasonal?:"NONE"|"SNOWFLAKES"|"TREES"|"HEARTS";pattern?:CakePattern;patternColor?:PatternColor;size?:"MIDI"|"STANDARD";coating:"NONE"|"TOP"|"FULL";paws:boolean;bones?:boolean;dogPortrait:boolean;dogTopper?:boolean;christmasTree?:boolean;customRequest?:string;nameText?:boolean;petName?:string;creamType?:string;fillBetween?:boolean}
 export const emptyDecoration=():CakeDecoration=>({coating:"NONE",paws:false,dogPortrait:false});
 export interface LayerPricing {one:number;two:number;three:number;additional:number}
-export interface LayeredCakeRecords {minLayers:number;maxLayers:number|null;pricing:LayerPricing;ingredientExtras:Record<string,number>;designPrices?:Partial<Record<DesignKey,number>>;layers:CakeLayerRecord[];toppings:CakeLayerRecord[];examples?:CakeLayerRecord[]}
+export interface LayeredCakeRecords {startingPrice?:number;minLayers:number;maxLayers:number|null;pricing:LayerPricing;ingredientExtras:Record<string,number>;designPrices?:Partial<Record<DesignKey,number>>;layers:CakeLayerRecord[];toppings:CakeLayerRecord[];examples?:CakeLayerRecord[]}
 export interface LayeredCakeConfig extends Omit<LayeredCakeRecords,"layers"|"toppings"|"examples"> {catalogPricing?:boolean;ingredientPrices?:IngredientPrices;layers:CakeLayerPart[];toppings:CakeLayerPart[];examples?:CakeLayerPart[]}
 export interface LayerSelection {layerId:string;cakeType:"MEAT"|"FRUIT"|"VEGETABLES";selectedAnimal:string;selectedVegetables:string[];creamType:string}
 // Blend ingredient pigments into a smooth, texture-free illustration.
@@ -36,6 +36,7 @@ function validMoney(value:unknown):value is number{return typeof value==="number
 export function validateLayeredRecords(value:unknown):asserts value is LayeredCakeRecords {
   if(!value||typeof value!=="object")throw Error("Լրացրու շերտավոր տորթի կարգավորումները։");
   const config=value as LayeredCakeRecords;
+  if(config.startingPrice!==undefined&&!validMoney(config.startingPrice))throw Error("Ստուգիր քարտում ցուցադրվող գինը։");
   if(!Number.isSafeInteger(config.minLayers)||config.minLayers<1||(config.maxLayers!==null&&(!Number.isSafeInteger(config.maxLayers)||config.maxLayers<config.minLayers)))throw Error("Ստուգիր շերտերի նվազագույն և առավելագույն քանակները։");
   if(!config.pricing||![config.pricing.one,config.pricing.two,config.pricing.three,config.pricing.additional].every(validMoney))throw Error("Լրացրու շերտերի քանակով հաշվարկվող գները։");
   if(!config.ingredientExtras||typeof config.ingredientExtras!=="object"||Array.isArray(config.ingredientExtras)||Object.entries(config.ingredientExtras).some(([key,price])=>!INGREDIENT_KEYS.includes(key as typeof INGREDIENT_KEYS[number])||!validMoney(price)))throw Error("Ստուգիր բաղադրիչների հավելավճարները։");
@@ -117,6 +118,7 @@ export function layeredCakePrice(config:LayeredCakeConfig,selections:LayerSelect
   return total;
 }
 export function layeredStartingPrice(config:LayeredCakeConfig):number {
+  if(config.startingPrice!==undefined)return config.startingPrice;
   if(config.catalogPricing){
     const choices=[...LAYER_FRUIT.map(key=>({...defaultLayerSelection(config.layers[0].id),cakeType:"FRUIT" as const,selectedVegetables:[key],creamType:""})),...LAYER_VEGETABLES.map(key=>({...defaultLayerSelection(config.layers[0].id),cakeType:"VEGETABLES" as const,selectedVegetables:[key],creamType:""})),...LAYER_MEAT.map(key=>({...defaultLayerSelection(config.layers[0].id),selectedAnimal:key,creamType:""}))];
     return ["MIDI","STANDARD"].reduce((min,size)=>Math.min(min,Array.from({length:config.minLayers},(_,index)=>Math.min(...choices.map(recipe=>layerExtras(config,recipe,size as "MIDI"|"STANDARD",index)))).reduce((a,b)=>a+b,0)),Infinity);
