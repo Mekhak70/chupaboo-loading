@@ -30,6 +30,7 @@
   box-shadow: inset 0 3px 9px #40304812, inset 0 0 0 1px #e9e6ec, 0 2px 0 #dedbe3, 0 7px 0 #eeecf1, 0 10px 0 #d9d5df, 0 22px 30px -10px #3e2c4930;
 }
 .donut-box-tray-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.donut-box-tray-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .donut-box-tray-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .donut-box-slot {
   position: relative;
@@ -115,7 +116,7 @@
   font-size: 11px;
 }
 .donut-preview-compact .donut-box-tray {
-  grid-template-columns: repeat(calc(var(--donut-count) / 2), minmax(0, 1fr));
+  grid-template-columns: repeat(min(4, calc(var(--donut-count) / 2)), minmax(0, 1fr));
   grid-template-rows: repeat(2, auto);
   gap: 8px;
   max-width: 420px;

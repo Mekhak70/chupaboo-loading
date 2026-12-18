@@ -50,6 +50,12 @@ const standard=cake.normalizeCake({id:'standard',name:'Cake',price:12000,cake_si
 assert.equal(cake.calculateCatalogCakePrice(standard,{...layer.defaultLayerSelection('plain'),designType:'STANDARD'}),12000);
 const donut=cake.normalizeCake({id:'donuts',name:'Donuts',price:3500,product_kind:'DONUT_BOX',design_types:['STANDARD']},p=>p);
 assert.equal(cake.calculateCatalogDonutBoxPrice(donut,Array.from({length:2},()=>({...layer.defaultLayerSelection('plain'),designType:''})),''),7000);
+for(const count of [8,10,12]){
+ const pieces=Array.from({length:count},()=>({...layer.defaultLayerSelection('plain'),designType:''}));
+ assert.equal(cake.calculateCatalogDonutBoxPrice(donut,pieces,''),cake.calculateDonutBoxBasePrice(donut,count));
+ assert.equal(pieces.length,count);
+}
+assert.throws(()=>cake.calculateDonutBoxBasePrice(donut,7));
 console.log('Layered cake tests passed: count tiers, unlimited count, appearance/recipe/design extras, independent recipes, immutable snapshots, validation and catalog pricing.');
 
 // Full ingredient pricing replaces both count tiers and legacy extras, per layer.
@@ -294,7 +300,7 @@ checkBuilder().catch(error=>{console.error(error);process.exitCode=1;});
  const saved={window:global.window,document:global.document,requestAnimationFrame:global.requestAnimationFrame,cancelAnimationFrame:global.cancelAnimationFrame};
  let rect={left:80,top:150,right:480,bottom:500},timer,advanced=0,closed=0,cleared=false,cursor=0,setups=[];
  const state=[],listeners=new Map(),body={};
- global.window={innerWidth:1000,innerHeight:800,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),setTimeout:(fn,ms)=>{assert.equal(ms,3500);timer=fn;return 1;},clearTimeout:()=>{cleared=true;}};
+ global.window={matchMedia:()=>({matches:false}),innerWidth:1000,innerHeight:800,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),setTimeout:(fn,ms)=>{assert.equal(ms,3500);timer=fn;return 1;},clearTimeout:()=>{cleared=true;}};
  global.document={body,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),querySelector:selector=>{assert(selector.includes('data-cake-guide-step="0"'));return {getBoundingClientRect:()=>rect};}};
  global.requestAnimationFrame=fn=>{fn();return 1;};global.cancelAnimationFrame=()=>{};
  const react={...require('react'),useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return [state[i],next=>{state[i]=next;}];},useRef(initial){const i=cursor++;if(!(i in state))state[i]={current:initial};return state[i];},useEffect(fn){setups.push(fn);}};

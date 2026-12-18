@@ -23,7 +23,7 @@ export function cakePreparationCost(item:SaleItem,fallbackSize?:string|null):num
   const size=String(manual?.size||options.cakeSize||fallbackSize||"").toUpperCase();
   if(size==="DONUT"||size==="DONUT_BOX"||!manual?.size&&options.productKind==="DONUT_BOX"){
     const count=manual?.size==="DONUT"?Number(manual.donutCount):Array.isArray(options.donuts)&&options.donuts.length?options.donuts.length:Number(options.boxSize);
-    return [2,4,6].includes(count)?500*count*item.quantity:null;
+    return [2,4,6,8,10,12].includes(count)?500*count*item.quantity:null;
   }
   const photo=manual?.photo??(options.designType==="CUSTOM_PHOTO"||(options.decoration as {dogPortrait?:boolean}|undefined)?.dogPortrait);
   if(photo)return 5000*item.quantity;

@@ -102,7 +102,7 @@ export function calculateOrderCakeCost(settings:CakeCostSettings,options:Record<
   let recipes:Record<string,unknown>[]=[selection];
   if(size==="DONUT"){
     if(Array.isArray(selection.donuts)&&selection.donuts.length)recipes=selection.donuts as Record<string,unknown>[];
-    else {const count=Number(selection.boxSize);if(![2,4,6].includes(count))return null;recipes=Array.from({length:count},()=>selection);}
+    else {const count=Number(selection.boxSize);if(![2,4,6,8,10,12].includes(count))return null;recipes=Array.from({length:count},()=>selection);}
   }
   const results=recipes.map(recipe=>calculateSelectedCakeCost(settings,size,recipe));
   const unitCost=results.reduce((sum,result)=>sum+Math.round(result.total*100),0)/100;

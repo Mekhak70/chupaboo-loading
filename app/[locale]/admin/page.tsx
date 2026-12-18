@@ -713,7 +713,7 @@ export default function AdminPage() {
                                                 Ապրանքի ձևաչափը
                                                 <select value={form.productKind} onChange={event => {change("productKind", event.target.value as ProductForm["productKind"]);if(event.target.value === "DONUT_BOX" && !form.price)change("price","3500");if(event.target.value==="LAYERED_CAKE")change("price","0");}} className={inputClass}>
                                                     <option value="CAKE">Տորթ</option>
-                                                    <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4 կամ 6 հատ</option>
+                                                    <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4, 6, 8, 10 կամ 12 հատ</option>
                                                     <option value="LAYERED_CAKE">Շերտավոր տորթ · հավաքել շերտերով</option>
                                                 </select>
                                                 {form.productKind === "DONUT_BOX" && <span className="mt-2 block text-xs">Նշիր մեկ դոնաթի գինը և 3 հատի փաթեթի գինը։ Ամեն 3-ը հաշվարկվում է փաթեթով, մնացածը՝ հատով։</span>}

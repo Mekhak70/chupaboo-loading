@@ -744,7 +744,7 @@ export function AdminProducts({
               Ապրանքի ձևաչափը
               <select value={editing.product_kind || "CAKE"} onChange={event => patch("product_kind", event.target.value as Product["product_kind"])} className={inputClass}>
                 <option value="CAKE">Տորթ</option>
-                <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4 կամ 6 հատ</option>
+                <option value="DONUT_BOX">Դոնաթի բոքս · 2, 4, 6, 8, 10 կամ 12 հատ</option>
                 <option value="LAYERED_CAKE">Շերտավոր տորթ · հավաքել շերտերով</option>
               </select>
               {editing.product_kind === "DONUT_BOX" && <span className="mt-2 block text-xs">Նշիր մեկ դոնաթի գինը և 3 հատի փաթեթի գինը։ Ամեն 3-ը հաշվարկվում է փաթեթով, մնացածը՝ հատով։</span>}

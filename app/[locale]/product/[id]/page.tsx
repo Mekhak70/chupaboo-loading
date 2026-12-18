@@ -17,7 +17,7 @@ import { CATALOG_CAKE_PLACEHOLDER, calculateCatalogCakePrice, calculateCatalogDo
   type CakeConfiguration, type CakeDesign } from "@/lib/cake-config";
 
 const newPiece = (cream = true): CakeConfiguration => ({cakeType:"MEAT", creamType:cream?"DAIRY":"", selectedAnimal:"CHICKEN", selectedVegetables:["POTATO","CARROT"], designType:"STANDARD"});
-const newBox = (cream = true) => Array.from({length:6},()=>newPiece(cream));
+const newBox = (cream = true) => Array.from({length:12},()=>newPiece(cream));
 type CakeType = CakeConfiguration["cakeType"];
 type CreamType = CakeConfiguration["creamType"];
 type ValidationErrors = Partial<Record<"cakeType"|"creamType"|"selectedVegetables"|"selectedAnimal"|"designType"|"petName"|"customText",string>>;
@@ -216,17 +216,17 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
 
             {isDonutBox && <section className="rounded-2xl border border-purple-100 bg-white p-4">
               <h2 className="font-semibold text-[#69429a]">{dt("chooseQuantity")}</h2>
-              <div className="mt-3 flex flex-wrap gap-2" aria-label={dt("quantityLabel")}>
-                {[2,4,6].map(count=><button key={count} type="button" disabled={adding} aria-pressed={boxCount===count} onClick={()=>{setBoxCount(count);const next=pieces.slice(0,count).findIndex(piece=>!product.donutVariants?.some(variant=>variant.id===piece.donutVariantId));setActivePiece(next===-1?0:next);setErrors({});}} className={`rounded-xl border px-5 py-3 font-semibold ${boxCount===count?"border-[#69429a] bg-[#69429a] text-white":"border-purple-200 text-[#69429a] hover:bg-purple-50"}`}>{dt("pieces",{n:count})}</button>)}
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label={dt("quantityLabel")}>
+                {[2,4,6,8,10,12].map(count=><button key={count} type="button" disabled={adding} aria-pressed={boxCount===count} onClick={()=>{setBoxCount(count);const next=pieces.slice(0,count).findIndex(piece=>!product.donutVariants?.some(variant=>variant.id===piece.donutVariantId));setActivePiece(next===-1?0:next);setErrors({});}} className={`min-w-0 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors ${boxCount===count?"border-[#69429a] bg-[#69429a] text-white":"border-purple-200 text-[#69429a] hover:bg-purple-50"}`}>{dt("pieces",{n:count})}</button>)}
               </div>
 
             </section>}
 
             {isDonutBox && !!product.donutVariants?.length && <section id="donut-variants" className="rounded-2xl border border-purple-100 bg-white p-4">
               <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-[#69429a]">{dt("chooseLooks")}</h2><span className="text-sm text-gray-500" aria-live="polite">{filledCount}/{boxCount}</span></div>
-              <div className="mt-3 flex gap-2" aria-label={dt("slots")}>
-                {visiblePieces.map((piece,index)=>{const variant=product.donutVariants?.find(item=>item.id===piece.donutVariantId);return <button key={index} type="button" disabled={adding} aria-label={`${dt("donut",{n:index+1})}: ${variant?variant.name:dt("selectLook")}`} aria-pressed={activePiece===index} onClick={()=>{setEditingComposition(false);setActivePiece(index);}} className={`flex h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border text-sm ${activePiece===index?"border-[#69429a] bg-purple-50 ring-1 ring-[#69429a]":"border-purple-100"}`}>
-                  {variant?<img src={variant.image} alt="" className="h-8 w-8 object-contain"/>:<span>🍩</span>}<span>{index+1}</span>
+              <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label={dt("slots")}>
+                {visiblePieces.map((piece,index)=>{const variant=product.donutVariants?.find(item=>item.id===piece.donutVariantId);return <button key={index} type="button" disabled={adding} aria-label={`${dt("donut",{n:index+1})}: ${variant?variant.name:dt("selectLook")}`} aria-pressed={activePiece===index} onClick={()=>{setEditingComposition(false);setActivePiece(index);}} className={`relative flex min-h-[76px] min-w-0 flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-xs transition-colors ${activePiece===index?"border-[#69429a] bg-purple-50":"border-purple-100 bg-white hover:border-purple-300"}`}>
+                  {variant?<img src={variant.image} alt="" className="h-10 w-10 object-contain"/>:<span className="flex h-10 w-10 items-center justify-center text-2xl">🍩</span>}<span className="mt-1 font-bold text-[#69429a]">{index+1}</span>
                 </button>})}
               </div>
               <p className="mt-3 text-sm text-[#69429a]" aria-live="polite">{needsAppearances?dt("clickLook",{n:activePiece+1}):dt("allSelected",{n:boxCount})}</p>

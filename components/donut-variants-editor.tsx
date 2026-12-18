@@ -14,7 +14,7 @@ export function DonutVariantsEditor({value,onChange}:{value:DonutVariantDraft[];
   const patch=(id:string,change:Partial<DonutVariantDraft>)=>onChange(value.map(item=>item.id===id?{...item,...change}:item));
   return <fieldset className="space-y-4 rounded-2xl border border-purple-200 p-4">
     <legend className="px-2 font-semibold text-[#69429a]">Բոքսի դոնաթների տեսակները · {value.length}/{DONUT_VARIANT_LIMIT}</legend>
-    <p className="text-sm text-gray-600">Ավելացրու մեկ դոնաթի անունը, նկարը և գինը։ Գնորդը կկարողանա այս տեսակներից հավաքել 2, 4 կամ 6 հատանոց բոքս՝ նաև նույն տեսակը կրկնելով։</p>
+    <p className="text-sm text-gray-600">Ավելացրու մեկ դոնաթի անունը, նկարը և գինը։ Գնորդը կկարողանա այս տեսակներից հավաքել 2, 4, 6, 8, 10 կամ 12 հատանոց բոքս՝ նաև նույն տեսակը կրկնելով։</p>
     <label className="block text-sm font-medium text-[#69429a]">Ավելացնել մի քանի նկար միանգամից
       <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" onChange={event=>{
         const files=Array.from(event.target.files??[]);event.target.value="";

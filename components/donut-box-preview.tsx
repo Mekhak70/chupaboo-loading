@@ -10,7 +10,7 @@ export function DonutBoxPreview({pieces,activePiece,selectedPieces,onSelect,disa
   const dt = useDonutText();
   return <div className={`donut-preview ${compact?"donut-preview-compact":""}`} style={{"--donut-count":pieces.length} as CSSProperties}>
     <div className="donut-preview-heading"><span className="font-bold">{dt("yourBox")}</span><span aria-live="polite">{dt("count",{n:pieces.length})}</span></div>
-    <div className={`donut-box-tray ${pieces.length===2||pieces.length===4?"donut-box-tray-two":"donut-box-tray-three"}`} aria-label={dt("preview",{n:pieces.length})}>
+    <div className={`donut-box-tray ${pieces.length>=8?"donut-box-tray-four":pieces.length===2||pieces.length===4?"donut-box-tray-two":"donut-box-tray-three"}`} aria-label={dt("preview",{n:pieces.length})}>
       {pieces.map((piece,index)=>{const variant=variants.find(item=>item.id===piece.donutVariantId);return <button key={index} type="button" disabled={disabled} onClick={()=>onSelect(index)} aria-label={dt("edit",{n:index+1})} aria-pressed={selectedPieces.includes(index)} className={`donut-box-slot ${selectedPieces.includes(index)?"donut-box-slot-active":""}`}>
         <span key={variant?.id??`empty-${index}`} className={`donut-box-piece ${variant?"donut-box-piece-filled":""}`}>
         {variant?<img src={variant.image} alt={variant.name} className="donut-box-photo" onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src=CATALOG_CAKE_PLACEHOLDER;}}/>:variants.length?<span className="donut-box-empty">{dt("empty")}</span>:<svg viewBox="0 0 140 140" className="w-full drop-shadow-lg" aria-hidden="true">

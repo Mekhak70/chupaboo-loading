@@ -77,7 +77,7 @@ export function calculateCatalogCakeStartingPrice(product:CatalogCake):number{
   return Math.round((Math.min(...produce.map(key=>product.ingredientPrices![key]))+cream+design)*100)/100;
 }
 export function calculateDonutBoxBasePrice(product: CatalogCake, count: number): number {
-  if (!Number.isInteger(count) || ![2,4,6].includes(count)) throw new Error("Բոքսում պետք է լինի 2, 4 կամ 6 դոնաթ։");
+  if (!Number.isInteger(count) || ![2,4,6,8,10,12].includes(count)) throw new Error("Բոքսում պետք է լինի 2, 4, 6, 8, 10 կամ 12 դոնաթ։");
   return Math.round((Math.floor(count / 3) * (product.donutThreePrice ?? 10000) + (count % 3) * product.price) * 100) / 100;
 }
 export function donutPairIndices(index:number):number[]{
@@ -85,7 +85,7 @@ export function donutPairIndices(index:number):number[]{
   return [first,first+1];
 }
 export function validateDonutPairs(pieces:CakeConfiguration[]):void{
-  if(![2,4,6].includes(pieces.length))throw new Error("Բոքսում պետք է լինի 2, 4 կամ 6 դոնաթ։");
+  if(![2,4,6,8,10,12].includes(pieces.length))throw new Error("Բոքսում պետք է լինի 2, 4, 6, 8, 10 կամ 12 դոնաթ։");
   const composition=(piece:CakeConfiguration)=>JSON.stringify([piece.cakeType,piece.creamType,piece.cakeType === "MEAT" ? piece.selectedAnimal : "",[...piece.selectedVegetables].sort()]);
   for(let index=0;index<pieces.length;index+=2){
     if(composition(pieces[index])!==composition(pieces[index+1]))throw new Error(`Դոնաթ ${index+1} և ${index+2}-ի բաղադրությունները պետք է նույնը լինեն։`);
