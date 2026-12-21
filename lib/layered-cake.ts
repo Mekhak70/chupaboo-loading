@@ -85,7 +85,7 @@ export function toggleLayerIngredient(selected:string[],key:string){
 }
 // Constructor rates: full coating per layer; top-only coating and topper once.
 export function layeredDesignPrices(config:LayeredCakeConfig,decoration:CakeDecoration){
-  return {...(config.catalogPricing?{topCream:1000,fullCream:1000,nameText:500,dogPortrait:5000,dogTopper:3000,GARLAND:0,CONFETTI:0,RUFFLES:0,SHELLS:0,ROPE:0,LEAVES:0,WAVE:0,BEADS:0,DROPS:0,SWAG:0}:{}),...config.designPrices,...(config.catalogPricing?{paws:3000,topCream:1000,fullCream:1000,dogTopper:3000}:{}),sideSeasonal:3000,christmasTree:3000,BEADS:1000};
+  return {...(config.catalogPricing?{topCream:1000,fullCream:1000,nameText:0,dogPortrait:5000,dogTopper:3000,GARLAND:0,CONFETTI:0,RUFFLES:0,SHELLS:0,ROPE:0,LEAVES:0,WAVE:0,BEADS:0,DROPS:0,SWAG:0}:{}),...config.designPrices,...(config.catalogPricing?{paws:3000,topCream:1000,fullCream:1000,dogTopper:3000}:{}),sideSeasonal:3000,christmasTree:3000,BEADS:1000,nameText:0};
 }
 export function decorationIsPriced(config:LayeredCakeConfig,decoration:CakeDecoration){
  const keys:DesignKey[]=[...(decoration.christmasTree?["christmasTree" as const]:[]),...(decoration.seasonal&&decoration.seasonal!=="NONE"?["sideSeasonal" as const]:[]),...(decoration.pattern&&decoration.pattern!=="NONE"?[decoration.pattern]:[]),...(decoration.coating==="TOP"?["topCream" as const]:decoration.coating==="FULL"?["fullCream" as const]:[]),...(decoration.paws?["paws" as const]:[]),...(decoration.bones?["bones" as const]:[]),...(decoration.dogPortrait?["dogPortrait" as const]:[]),...(decoration.dogTopper?["dogTopper" as const]:[]),...(decoration.nameText&&!decoration.dogPortrait&&!decoration.dogTopper?["nameText" as const]:[])];

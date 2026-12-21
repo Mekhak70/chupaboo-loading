@@ -87,7 +87,7 @@ console.log('Constructor pricing passed: top/full coating, decoration combinatio
 assert.deepEqual(layer.toggleLayerIngredient(['POTATO','CARROT'],'BROCCOLI'),['CARROT','BROCCOLI']);
 assert.deepEqual(layer.toggleLayerIngredient(['CARROT','BROCCOLI'],'BROCCOLI'),['CARROT']);
 assert.deepEqual(layer.toggleLayerIngredient(['CARROT'],'CARROT'),['CARROT']);
-assert.equal(layer.layeredCakePrice(designed,[chicken,beef],'',{...bare,nameText:true,petName:'Luna'}),6100);
+assert.equal(layer.layeredCakePrice(designed,[chicken,beef],'',{...bare,nameText:true,petName:'Luna'}),5600);
 assert.equal(layer.layeredCakePrice(designed,[chicken,beef],'',{...bare,nameText:true,dogPortrait:true,petName:'Luna'}),7100);
 const shared=layer.layeredSnapshot(designed,[chicken,beef,chicken],'',{...bare,creamType:'PLANTBASED',fillBetween:true});
 assert.deepEqual(shared.options.layers.map(part=>part.creamType),['PLANTBASED','PLANTBASED','']);

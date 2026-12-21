@@ -94,7 +94,7 @@ const PartyShopDiscountPopup = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-gray-600">Տորթի գինը</p>
-                      <p className="text-xl font-bold text-gray-800">15000 - 20000 AMD</p>
+                      <p className="text-xl font-bold text-gray-800">15,000 - 20,000 AMD</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-gray-600">Զեղչ</p>
@@ -640,7 +640,7 @@ export default function ShopPage() {
                     🎉 Party Shop Հատուկ Զեղչեր
                   </p>
                   <p className="text-xs text-gray-600">
-                    Տորթի գնից կախված՝ <span className="font-bold text-green-600">10%</span> կամ <span className="font-bold text-green-600">15%</span> զեղչ
+                    Ստացեք զեղչեր՝ կախված Ձեր գնումների ընդհանուր արժեքից։
                   </p>
                 </div>
               </div>
