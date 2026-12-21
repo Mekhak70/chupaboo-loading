@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useLayeredText } from "@/components/use-layered-text";
 import { cakeLayerDiameter,DAIRY_COLORS,PATTERN_COLORS,layerRecipeColors,cakeDecorationFeatures,emptyDecoration,type CakePattern,type CakeDecoration,type LayerSelection,type CakeLayerPart } from "@/lib/layered-cake";
 
@@ -53,18 +54,25 @@ function SeasonalMotif({trees,hearts=false,white=false}:{trees:boolean;hearts?:b
 function Bone({white=false}:{white?:boolean}){const relief=useId();return <svg viewBox="0 0 48 28" width="100%" height="100%" aria-hidden="true" style={{overflow:"visible",filter:`url(#${relief})`}}><IcingReliefDefs id={relief}/><path d="M13 9C12 3 7 2 4 5C1 8 2 12 5 14C2 16 1 20 4 23C7 26 12 25 13 19H35C36 25 41 26 44 23C47 20 46 16 43 14C46 12 47 8 44 5C41 2 36 3 35 9Z" fill={white?"#fffdf5":"#a7754f"} stroke={white?"#cbb493":"#8c5d3c"} strokeWidth="1.2" strokeLinejoin="round"/><path d="M15 12H33" stroke={white?"#ffffff":"#c39468"} strokeWidth="2" strokeLinecap="round"/></svg>}
 
 function CreamRuffles({cream,compact=false,decoration}:{cream:string;compact?:boolean;decoration?:CakeDecoration}){
- const relief=useId();
  const selected=decoration?.pattern;
  if(!selected||selected==="NONE")return null;
  const pattern:CakePattern=selected!=="SWAG"?selected:"SHELLS";
  const color=PATTERN_COLORS.find(c=>c.id===decoration?.patternColor)?.value||cream;
- const count=compact?38:36,radius=102;
+ const count=26,radius=100;
+ const tint=(level:number)=>{const raw=color.replace("#","");const hex=raw.length===3?raw.split("").map(c=>c+c).join(""):raw;return "#"+[0,2,4].map(offset=>Math.round(parseInt(hex.slice(offset,offset+2),16)*(.78+level*.018)).toString(16).padStart(2,"0")).join("");};
+ const shellCommands:[string,number[]][]=[["M",[-16,5]],["C",[-18,-1,-13,-10,-5,-11]],["C",[3,-13,11,-7,14,-1]],["Q",[16,4,20,7]],["C",[11,6,7,12,-2,12]],["C",[-9,12,-14,10,-16,5]],["Z",[]]];
+ const ringPath=(profile:number)=>Array.from({length:count},(_,i)=>{
+   const a=i*Math.PI*2/count,r=a+Math.PI/2;
+   return shellCommands.map(([command,points])=>command+Array.from({length:points.length/2},(_,j)=>{
+     const x=points[j*2]*.95*profile,y=points[j*2+1]*.88*profile;
+     return `${(105+radius*Math.cos(a)+x*Math.cos(r)-y*Math.sin(r)).toFixed(2)},${(105+radius*Math.sin(a)+x*Math.sin(r)+y*Math.cos(r)).toFixed(2)}`;
+   }).join(" ")).join(" ");
+ }).join(" ");
  // Raised cross-sections taper toward the crest, so the piping has a rounded silhouette at every angle.
- return <div data-cake-decoration="ruffles" data-pattern-color={color} style={{position:"absolute",inset:0,transformStyle:"preserve-3d",pointerEvents:"none"}}>{[0,4,9].map(level=>{
-  const profile=Math.sqrt(1-Math.pow(level/10,2));
-  return <svg key={level} viewBox="0 0 210 210" width="100%" height="100%" aria-hidden="true" style={{position:"absolute",inset:0,overflow:"visible",transform:`translateZ(${level*.7}px)`}}>
-   {level===9&&<IcingReliefDefs id={`${relief}-${level}`} strength={.75}/>}
-   {Array.from({length:count},(_,i)=>{const a=i*Math.PI*2/count;return <g key={i} transform={`translate(${105+radius*Math.cos(a)} ${105+radius*Math.sin(a)}) rotate(${i*360/count+90}) scale(${.76*profile} ${.71*profile})`} filter={level===9?`url(#${relief}-${level})`:undefined} style={{filter:`brightness(${.86+level*.016})`}}><CakePatternMotif pattern={pattern} color={color}/></g>;})}
+ return <div data-cake-decoration="ruffles" data-pattern-color={color} style={{position:"absolute",inset:0,transformStyle:"preserve-3d",pointerEvents:"none"}}>{Array.from({length:13},(_,level)=>{
+  const profile=Math.sqrt(1-Math.pow(level/13,2));
+  return <svg key={level} viewBox="0 0 210 210" width="100%" height="100%" aria-hidden="true" style={{position:"absolute",inset:0,overflow:"visible",transform:`translateZ(${level*.85+.5}px)`}}>
+   {level<12?<path d={ringPath(profile)} fill={tint(level)}/>:Array.from({length:count},(_,i)=>{const a=i*Math.PI*2/count;return <g key={i} transform={`translate(${105+radius*Math.cos(a)} ${105+radius*Math.sin(a)}) rotate(${i*360/count+90}) scale(${.95*profile} ${.88*profile})`}><CakePatternMotif pattern={pattern} color={tint(level)}/></g>;})}
   </svg>;
  })}</div>;
 }
@@ -188,6 +196,7 @@ function TopBones({white=false,nameGap=false}:{white?:boolean;nameGap?:boolean})
 export function LayeredCakePreview({layers,topping,decoration=emptyDecoration(),recipes=[],noteHidden=false}:{noteHidden?:boolean;layers:CakeLayerPart[];topping?:CakeLayerPart;decoration?:CakeDecoration;recipes?:LayerSelection[]}) {
   const lt=useLayeredText();
   const [expanded, setExpanded] = useState(false);
+  const [collapsed,setCollapsed]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -234,7 +243,7 @@ export function LayeredCakePreview({layers,topping,decoration=emptyDecoration(),
     const fitCake = () => {
       const { clientWidth, clientHeight } = stage;
       const modelHeight = 130 + layers.length * 30 + (decoration.dogTopper ? 125 : 0);
-      const zoom = Math.max(0, Math.min(.82, (clientWidth - 32) / 310, (clientHeight - 44) / modelHeight));
+      const zoom = Math.max(0, Math.min(.94, (clientWidth - 32) / 270, (clientHeight - 44) / (modelHeight / 1.15)));
       stage.style.setProperty("--cake-view-scale", String(zoom));
     };
     fitCake();
@@ -243,34 +252,72 @@ export function LayeredCakePreview({layers,topping,decoration=emptyDecoration(),
     return () => observer.disconnect();
   }, [expanded, layers.length, decoration.dogTopper]);
   const scene=useRef<HTMLDivElement>(null);
+  const webgl=useRef<import("@/lib/cake-webgl-preview").CakeWebGL|null>(null);
+  useEffect(()=>{
+    const stage=art.current,source=scene.current;if(!stage||!source||collapsed&&!expanded)return;
+    let cancelled=false,dispose:(()=>void)|undefined;
+    void import("@/lib/cake-webgl-preview").then(async({createCakeWebGL})=>{
+      const renderer=await createCakeWebGL(stage,source,{count:layers.length,decoration,recipes,x:angle.current.x,y:angle.current.y});
+      if(cancelled){renderer.dispose();return;}
+      webgl.current=renderer;dispose=renderer.dispose;
+    }).catch(()=>{});
+    return()=>{cancelled=true;webgl.current=null;dispose?.();};
+  },[expanded,collapsed,JSON.stringify([layers,decoration,recipes,topping])]);
   const angle=useRef({x:-24,y:0});
   const frame=useRef<number|null>(null);
-  useEffect(()=>()=>{if(frame.current!==null) cancelAnimationFrame(frame.current);},[]);
+  const inertiaFrame=useRef<number|null>(null);
+  function stopInertia(){
+    if(inertiaFrame.current!==null)cancelAnimationFrame(inertiaFrame.current);
+    inertiaFrame.current=null;
+    if(art.current)delete art.current.dataset.dragging;
+  }
+  useEffect(()=>{stopInertia();return()=>{stopInertia();if(frame.current!==null)cancelAnimationFrame(frame.current);};},[collapsed,expanded]);
+  function coast(speed:number){
+    if(Math.abs(speed)<.02||window.matchMedia("(prefers-reduced-motion: reduce)").matches){stopInertia();return;}
+    let previous=performance.now();
+    const tick=(now:number)=>{
+      const dt=Math.min(32,Math.max(0,now-previous));previous=now;
+      angle.current={...angle.current,y:(angle.current.y+speed*dt)%360};
+      paintAngle();
+      speed*=Math.pow(.94,dt/(1000/60));
+      if(Math.abs(speed)<.005){stopInertia();return;}
+      inertiaFrame.current=requestAnimationFrame(tick);
+    };
+    inertiaFrame.current=requestAnimationFrame(tick);
+  }
   function rotate(update:(current:{x:number;y:number})=>{x:number;y:number}) {
+    if(inertiaFrame.current!==null)stopInertia();
     angle.current=update(angle.current);
     if(frame.current!==null) return;
     frame.current=requestAnimationFrame(()=>{
       frame.current=null;
-      scene.current?.style.setProperty("--cake-x",`${angle.current.x}deg`);
-      scene.current?.style.setProperty("--cake-y",`${angle.current.y}deg`);
+      paintAngle();
     });
   }
-  const drag=useRef<{id:number;x:number;y:number}|null>(null);
+  const drag=useRef<{id:number;x:number;y:number;time:number;velocity:number}|null>(null);
   const diameter=210, thickness=30, segments=40;
+  // Alternate by visible tier, not recipe-layer index: a two-layer base
+  // must still stagger against the next tier, which starts at index 2.
+  const sideTierIndex=(index:number)=>layers.slice(0,index+1).reduce((tier,_,i)=>
+    tier+(i>0&&cakeLayerDiameter(i,diameter,layers.length)!==cakeLayerDiameter(i-1,diameter,layers.length)?1:0),0);
   const height=layers.length*thickness;
   const scale=Math.min(1.24,300/Math.max(230,height+(decoration.dogTopper?105:50)))*(decoration.size==="MIDI"?.8:1);
+  function paintAngle(){
+    if(webgl.current){webgl.current.rotate(angle.current.x,angle.current.y);return;}
+    if(scene.current)scene.current.style.transform=`translateY(var(--cake-view-offset, 32px)) scale(${scale}) scale(var(--cake-view-scale, 1)) rotateX(${angle.current.x}deg) rotateY(${angle.current.y}deg)`;
+  }
   const capStyle:CSSProperties={position:"absolute",width:diameter,height:diameter,top:0,left:0,borderRadius:"50%",backfaceVisibility:"hidden",transformOrigin:"50% 0",transform:"rotateX(90deg) translateY(-50%)",overflow:"visible",transformStyle:"preserve-3d"};
-  const content = <div ref={previewBox} data-expanded={expanded} data-topper={!!decoration.dogTopper} className="layered-preview rounded-[2rem] border border-[#eee6f5] bg-[#f8f4fc] p-4">
-    <style>{`@media(max-width:767px){.cake-preview-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);padding:0;border:0;border-radius:24px;background:#f8f4fc;box-shadow:0 20px 60px #27153855}.cake-preview-dialog::backdrop{background:#271538b8}.cake-preview-dialog .layered-preview{display:grid;gap:10px;padding:12px;border-radius:inherit}.cake-preview-dialog .layered-preview-art{height:min(56dvh,440px);--cake-view-scale:.48}.layered-preview-heading{min-height:44px}.layered-preview[data-expanded="false"] .layered-preview-heading{margin-bottom:10px}.layered-preview-controls{padding-top:4px}.cake-preview-dialog .layered-preview-controls button{min-height:44px}.cake-preview-dialog .layered-preview-note{display:none}.layered-preview[data-topper="true"] .layered-preview-art{--cake-view-offset:18px}.layered-preview .bare-cake-top-details{--cake-detail-depth:1.5px}.layered-preview .bare-cake-top-details [data-cake-decoration="centered-name"] text,.layered-preview .bare-cake-top-details [data-cake-decoration="curved-name"] text{fill:#593971;stroke:#593971}.layered-preview [data-scroll-hidden="true"]{display:none}.layered-preview-art{touch-action:none;--cake-view-scale:.49;--cake-view-offset:0px;--cake-view-background:radial-gradient(ellipse at 48% 34%, #e1d2ee 0%, #d6c2e7 65%, #ccb6df 100%)}}`}</style>
-    <div className="layered-preview-heading flex items-center justify-between gap-3 text-sm text-[#69429a]"><strong>{lt("layers")}</strong><div className="flex items-center gap-2"><span aria-live="polite">{layers.length}</span><button ref={expanded?undefined:openButton} autoFocus={expanded} type="button" aria-expanded={expanded} aria-label={lt(expanded?"shrinkPreview":"expandPreview")} title={lt(expanded?"shrinkPreview":"expandPreview")} onClick={()=>setExpanded(!expanded)} className="grid h-11 w-11 place-items-center rounded-xl border border-purple-200 bg-white text-base md:hidden">{expanded?"×":"⛶"}</button></div></div>
+  const content = <div ref={previewBox} data-expanded={expanded} data-collapsed={collapsed&&!expanded} data-topper={!!decoration.dogTopper} className="layered-preview rounded-[2rem] border border-[#eee6f5] bg-[#f8f4fc] p-4">
+    <style>{`@media(max-width:767px){.layered-preview[data-collapsed="true"] .layered-preview-art,.layered-preview[data-collapsed="true"] .layered-preview-controls,.layered-preview[data-collapsed="true"] .layered-preview-note{display:none}.layered-preview[data-collapsed="true"] .layered-preview-heading{margin-bottom:0}.layered-preview-art[data-dragging="true"] svg g,.layered-preview-art[data-dragging="true"] svg text{filter:none!important}.cake-preview-dialog{position:fixed;inset:0;margin:auto;width:calc(100% - 16px);height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);padding:0;border:0;border-radius:24px;background:#f8f4fc;box-shadow:0 20px 60px #27153855}.cake-preview-dialog::backdrop{background:#271538b8}.cake-preview-dialog .layered-preview{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;box-sizing:border-box;gap:10px;padding:12px;border-radius:inherit}.cake-preview-dialog .layered-preview .layered-preview-art{height:100%;max-height:none;min-height:0;--cake-view-scale:.48}.layered-preview-heading{min-height:44px}.layered-preview[data-expanded="false"] .layered-preview-heading{margin-bottom:10px}.layered-preview-controls{padding-top:4px}.cake-preview-dialog .layered-preview-controls button{min-height:44px}.cake-preview-dialog .layered-preview-note{display:none}.layered-preview[data-topper="true"] .layered-preview-art{--cake-view-offset:18px}.layered-preview .bare-cake-top-details{--cake-detail-depth:1.5px}.layered-preview .bare-cake-top-details [data-cake-decoration="centered-name"] text,.layered-preview .bare-cake-top-details [data-cake-decoration="curved-name"] text{fill:#593971;stroke:#593971}.layered-preview [data-scroll-hidden="true"]{display:none}.layered-preview-art{touch-action:none;--cake-view-scale:.49;--cake-view-offset:0px;--cake-view-background:radial-gradient(ellipse at 48% 34%, #e1d2ee 0%, #d6c2e7 65%, #ccb6df 100%)}}`}</style>
+    <div className="layered-preview-heading flex items-center justify-between gap-3 text-sm text-[#69429a]"><div className="flex items-center gap-2"><strong>{lt("layers")}</strong><button type="button" aria-label={lt(collapsed?"showPreview":"hidePreview")} title={lt(collapsed?"showPreview":"hidePreview")} aria-expanded={!collapsed} onClick={()=>setCollapsed(value=>!value)} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-purple-200 bg-white px-3 text-xs font-semibold md:hidden"><span className="sr-only">{collapsed?lt("showPreview"):lt("hidePreview")}</span>{collapsed?<ChevronDown size={18} aria-hidden="true"/>:<ChevronUp size={18} aria-hidden="true"/>}</button></div><div className="flex items-center gap-2"><span aria-live="polite">{layers.length}</span><button ref={expanded?undefined:openButton} autoFocus={expanded} type="button" aria-expanded={expanded} aria-label={lt(expanded?"shrinkPreview":"expandPreview")} title={lt(expanded?"shrinkPreview":"expandPreview")} onClick={()=>{setCollapsed(false);setExpanded(!expanded);}} className="grid h-11 w-11 place-items-center rounded-xl border border-purple-200 bg-white text-base md:hidden">{expanded?"×":"⛶"}</button></div></div>
     <div ref={art} className="layered-preview-art relative mx-auto flex h-[460px] w-full items-center justify-center overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
       style={{perspective:1100,background:"var(--cake-view-background, radial-gradient(ellipse at 35% 28%, #ffffffc9 0%, #ffffff00 60%), radial-gradient(ellipse at 50% 90%, #e6dced55 0%, #f8f4fc00 55%))",userSelect:"none",cursor:"grab"}}
       tabIndex={0} role="group" aria-label={lt("rotate")}
       onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home"].includes(e.key))return;e.preventDefault();rotate(a=>e.key==="Home"?{x:-24,y:0}:{x:Math.max(-80,Math.min(-5,a.x+(e.key==="ArrowUp"?-5:e.key==="ArrowDown"?5:0))),y:a.y+(e.key==="ArrowLeft"?-15:e.key==="ArrowRight"?15:0)});}}
-      onPointerDown={e=>{if(!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}}
-      onPointerMove={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;rotate(a=>({x:Math.max(-80,Math.min(-5,a.x-dy*.25)),y:(a.y+dx*.65)%360}));}}
-      onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onLostPointerCapture={()=>{drag.current=null;}}>
-      {!layers.length?<p className="text-[#a48db5]">{lt("first")}</p>:<div ref={scene} style={{"--cake-x":`${angle.current.x}deg`,"--cake-y":`${angle.current.y}deg`,width:diameter,height,position:"relative",transformStyle:"preserve-3d",transform:`translateY(var(--cake-view-offset, 32px)) scale(${scale}) scale(var(--cake-view-scale, 1)) rotateX(var(--cake-x, -24deg)) rotateY(var(--cake-y, 0deg))`} as CSSProperties}>
+      onPointerDown={e=>{if(!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;stopInertia();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),velocity:0};e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.dragging="true";}}
+      onPointerMove={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;const now=performance.now(),dt=Math.max(1,now-d.time);d.velocity=d.velocity*.3+Math.max(-.8,Math.min(.8,dx*.65/dt))*.7;d.time=now;d.x=e.clientX;d.y=e.clientY;rotate(a=>({x:Math.max(-80,Math.min(-5,a.x-dy*.25)),y:(a.y+dx*.65)%360}));}}
+      onPointerUp={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;drag.current=null;coast(performance.now()-d.time<100?d.velocity:0);}} onPointerCancel={()=>{drag.current=null;stopInertia();}} onLostPointerCapture={()=>{if(drag.current){drag.current=null;stopInertia();}}}>
+      {!layers.length?<p className="text-[#a48db5]">{lt("first")}</p>:<div ref={scene} style={{width:diameter,height,position:"relative",willChange:"transform",transformStyle:"preserve-3d",transform:`translateY(var(--cake-view-offset, 32px)) scale(${scale}) scale(var(--cake-view-scale, 1)) rotateX(${angle.current.x}deg) rotateY(${angle.current.y}deg)`} as CSSProperties}>
         {layers.map((part,index)=>{
           const layerDiameter=cakeLayerDiameter(index,diameter,layers.length);
           const exposedShoulder=index<layers.length-1&&cakeLayerDiameter(index+1,diameter,layers.length)<layerDiameter;
@@ -299,16 +346,40 @@ export function LayeredCakePreview({layers,topping,decoration=emptyDecoration(),
             </div>
           </div>
           <div style={{...capStyle,top:thickness,width:layerDiameter,height:layerDiameter,backgroundColor:creamBelow?cream:palette.side,transform:"rotateX(-90deg) translateY(-50%)"}} />
+          {(index===0||layerDiameter<cakeLayerDiameter(index-1,diameter,layers.length))&&decoration.coating!=="NONE"&&decoration.pattern&&decoration.pattern!=="NONE"&&<div data-cake-decoration="bottom-border" style={{...capStyle,top:thickness-1,width:layerDiameter,height:layerDiameter}}><CreamRuffles cream={cream} decoration={decoration}/></div>}
           {index>0&&layerDiameter<cakeLayerDiameter(index-1,diameter,layers.length)&&<div data-cake-decoration="tier-contact" style={{...capStyle,top:thickness-.4,width:layerDiameter+2,height:layerDiameter+2,left:-1,background:"transparent",boxShadow:"0 2px 6px 2px #69472e24",border:"1px solid #ffffff66"}}/>}
         </div>;})}
+        {decoration.pattern==="SWAG"&&decoration.coating!=="NONE"&&layers.flatMap((_,start)=>{
+          const width=cakeLayerDiameter(start,diameter,layers.length);
+          if(start>0&&width===cakeLayerDiameter(start-1,diameter,layers.length))return [];
+          let end=start+1;while(end<layers.length&&cakeLayerDiameter(end,diameter,layers.length)===width)end++;
+          if(end-start<2)return [];
+          const tierHeight=(end-start)*thickness;
+          const color=PATTERN_COLORS.find(c=>c.id===decoration.patternColor)?.value||creamColor(decoration.creamType,decoration.creamColor);
+          const count=96,step=Math.PI*width/count;
+          return [0,3].flatMap(row=>Array.from({length:count},(_,i)=>{
+            const phase=i/count*Math.PI*12, next=(i+1)/count*Math.PI*12;
+            const y=Math.sin((phase%(Math.PI*2))/2)*tierHeight*.23;
+            const nextY=Math.sin((next%(Math.PI*2))/2)*tierHeight*.23;
+            return <div key={`swag-${start}-${row}-${i}`} data-cake-decoration="swag-piping" style={{position:"absolute",width:Math.hypot(step,nextY-y)+1.5,height:2.4,borderRadius:3,left:diameter/2-(step+1.2)/2,top:height-end*thickness+tierHeight*.33+y+row,background:color,boxShadow:"0 1px 1px #39263c38,inset 0 1px #ffffff66",backfaceVisibility:"hidden",transform:`rotateY(${i*360/count}deg) translateZ(${width/2+1.7}px) rotateZ(${Math.atan2(nextY-y,step)*180/Math.PI}deg)`}}/>;
+          }));
+        })}
         {decoration.dogTopper&&<StandingTopper decoration={decoration} recipe={recipes[recipes.length-1]} surfaceDiameter={cakeLayerDiameter(layers.length-1,diameter,layers.length)}/>}
-        {decoration.seasonal&&decoration.seasonal!=="NONE"&&layers.flatMap((_,index)=>Array.from({length:decoration.seasonal==="HEARTS"?6:12},(_,i)=>{
+        {decoration.seasonal&&decoration.seasonal!=="NONE"&&layers.flatMap((_,index)=>{
+          const width=cakeLayerDiameter(index,diameter,layers.length);
+          if(index>0&&width===cakeLayerDiameter(index-1,diameter,layers.length))return [];
+          let end=index+1;while(end<layers.length&&cakeLayerDiameter(end,diameter,layers.length)===width)end++;
+          const center=height-(index+end)*thickness/2;
+          return Array.from({length:decoration.seasonal==="HEARTS"?6:12},(_,i)=>{
           const bone=decoration.seasonal!=="HEARTS"&&i%2===1,size=bone?13:16;
-          return <div key={`festive-${index}-${i}`} data-cake-decoration={bone?"seasonal-bone":"seasonal"} style={{position:"absolute",width:size,height:bone?8:size,left:diameter/2-size/2,top:height-(index+1)*thickness+(thickness-(bone?8:size))/2,backfaceVisibility:"hidden",transform:`rotateY(${i*(decoration.seasonal==="HEARTS"?60:30)}deg) translateZ(${cakeLayerDiameter(index,diameter,layers.length)/2+2}px)`}}>{bone?<Bone white={whiteAccents}/>:<SeasonalMotif trees={decoration.seasonal==="TREES"} hearts={decoration.seasonal==="HEARTS"} white={decoration.coating!=="FULL"}/>}</div>;
-        }))}
+          return <div key={`festive-${index}-${i}`} data-cake-decoration={bone?"seasonal-bone":"seasonal"} style={{position:"absolute",width:size,height:bone?8:size,left:diameter/2-size/2,top:center-(bone?8:size)/2,backfaceVisibility:"hidden",transform:`rotateY(${i*(decoration.seasonal==="HEARTS"?60:30)+(sideTierIndex(index)%2)*(decoration.seasonal==="HEARTS"?30:15)}deg) translateZ(${cakeLayerDiameter(index,diameter,layers.length)/2+2}px)`}}>{bone?<Bone white={whiteAccents}/>:<SeasonalMotif trees={decoration.seasonal==="TREES"} hearts={decoration.seasonal==="HEARTS"} white={decoration.coating!=="FULL"}/>}</div>;
+        });})}
         {decoration.paws&&(!decoration.seasonal||decoration.seasonal==="NONE")&&layers.flatMap((part,index)=>{
-          const pawSize=16,pawTop=(thickness-pawSize)/2;
-          return Array.from({length:6},(_,i)=><div data-cake-decoration="paw" data-paw-band="center" key={`paw-${index}-${i}`} style={{position:"absolute",width:pawSize,height:pawSize,left:diameter/2-pawSize/2,top:height-(index+1)*thickness+pawTop,backfaceVisibility:"hidden",transform:`rotateY(${i*60}deg) translateZ(${cakeLayerDiameter(index,diameter,layers.length)/2+2.5}px)`}}><Paw color={whiteAccents?"#fffdf5":(index+i)%2===0?"#956126":decoration.coating==="FULL"?"#b98542":"#fffdf5"}/></div>);
+          const width=cakeLayerDiameter(index,diameter,layers.length);
+          if(index>0&&width===cakeLayerDiameter(index-1,diameter,layers.length))return [];
+          let end=index+1;while(end<layers.length&&cakeLayerDiameter(end,diameter,layers.length)===width)end++;
+          const pawSize=16,pawTop=height-(index+end)*thickness/2-pawSize/2;
+          return Array.from({length:6},(_,i)=><div data-cake-decoration="paw" data-paw-band="center" key={`paw-${index}-${i}`} style={{position:"absolute",width:pawSize,height:pawSize,left:diameter/2-pawSize/2,top:pawTop,backfaceVisibility:"hidden",transform:`rotateY(${i*60+(sideTierIndex(index)%2)*30}deg) translateZ(${cakeLayerDiameter(index,diameter,layers.length)/2+2.5}px)`}}><Paw color={whiteAccents?"#fffdf5":(index+i)%2===0?"#956126":decoration.coating==="FULL"?"#b98542":"#fffdf5"}/></div>);
         })}
 
         <div style={{...capStyle,width:diameter+28,height:diameter+28,left:-14,top:height,background:"linear-gradient(135deg, #f7f5ef, #deddd5)",border:"1px solid #d6cddd",boxShadow:"0 12px 22px 6px #705a8530"}}/>

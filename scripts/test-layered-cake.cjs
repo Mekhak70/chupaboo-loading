@@ -317,6 +317,13 @@ checkBuilder().catch(error=>{console.error(error);process.exitCode=1;});
   rect={...rect,top:190};listeners.get('scroll')();node=render(0);assert.equal(node.props.style.top,184);
   node.props.children.props.onClick();assert.equal(closed,2);assert.equal(node.props.children.props.style.pointerEvents,'auto');
   timer();assert.equal(advanced,1);cleanup();assert(cleared);assert.equal(listeners.size,0);assert.equal(render(null),null);
+  global.window.matchMedia=()=>({matches:true});
+  global.window.setTimeout=(fn,ms)=>{assert.equal(ms,5000);timer=fn;return 2;};
+  global.window.visualViewport={height:600,addEventListener:(name,fn)=>listeners.set('viewport-'+name,fn),removeEventListener:name=>listeners.delete('viewport-'+name)};
+  rect={left:10,top:30,right:380,bottom:850};
+  render(0);const mobileCleanup=setups[0]();node=render(0);
+  assert.equal(node.props.style.top,76);assert.equal(node.props.style.height,518);
+  timer();assert.equal(advanced,2);mobileCleanup();assert.equal(listeners.size,0);
   console.log('Spotlight checks passed: real screen dimmer, clear target, scrolling, timed advance and cleanup.');
  }finally{for(const [key,value] of Object.entries(saved)){if(value===undefined)delete global[key];else global[key]=value;}}
 }

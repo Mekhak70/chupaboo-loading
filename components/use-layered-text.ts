@@ -1,6 +1,15 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
 const messages={
+ chooseCakeSize:["Ընտրիր տորթի չափը։","Choose a cake size.","Выберите размер торта.","Wybierz rozmiar tortu."],
+ chooseCoating:["Ընտրիր կրեմապատման տարբերակը։","Choose a coating option.","Выберите вариант покрытия.","Wybierz pokrycie tortu."],
+ chooseDecoration:["Ընտրիր ձևավորումը կամ «Առանց վերևի դիզայնի»։","Choose a design or no top decoration.","Выберите оформление или вариант без верхнего декора.","Wybierz dekorację lub brak dekoracji na wierzchu."],
+ noTopDesign:["Առանց վերևի դիզայնի","No top decoration","Без верхнего декора","Bez dekoracji na wierzchu"],
+ stepPrice:["Գին","Price","Цена","Cena"],
+ buildSteps:["Տորթի կառուցման քայլեր","Cake building steps","Шаги сборки торта","Etapy tworzenia tortu"],
+ buildBack:["Հետ","Back","Назад","Wstecz"],
+ showPreview:["Տեսնել տեսքը","Show preview","Показать торт","Pokaż podgląd"],
+ hidePreview:["Փակել տեսքը","Hide preview","Скрыть торт","Ukryj podgląd"],
  expandPreview:["Մեծացնել 3D տեսքը","Enlarge 3D preview","Увеличить 3D-превью","Powiększ podgląd 3D"],
  shrinkPreview:["Փակել մեծ տեսքը","Close enlarged preview","Закрыть увеличенный вид","Zamknij powiększony podgląd"],
  guideFinish:["Ավարտել","Finish","Завершить","Zakończ"],

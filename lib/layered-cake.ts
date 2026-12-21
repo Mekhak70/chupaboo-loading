@@ -4,7 +4,7 @@ export interface CakeLayerPart {id:string;name:string;image:string;price:number}
 export interface CakeLayerRecord {id:string;name:string;image_path:string;price:number}
 export const DESIGN_KEYS=["topCream","fullCream","christmasTree","sideSeasonal","paws","dogPortrait","dogTopper","nameText","bones","GARLAND","CONFETTI","RUFFLES","SHELLS","ROPE","LEAVES","WAVE","BEADS","DROPS","SWAG"] as const;
 export type DesignKey=typeof DESIGN_KEYS[number];
-export const CAKE_PATTERNS=["NONE","BEADS"] as const;
+export const CAKE_PATTERNS=["NONE","BEADS","SWAG"] as const;
 export const PATTERN_COLORS=[{id:"AUTO",value:""},{id:"WHITE",value:"#fffaf0"},{id:"LILAC",value:"#d0b9e1"},{id:"ROSE",value:"#efc2d0"},{id:"SAGE",value:"#b5d6bc"},{id:"BERRY",value:"#edafb6"},{id:"GOLD",value:"#f7e198"},{id:"BLUE",value:"#b0cfed"}] as const;
 export const DAIRY_COLORS=[{id:"WHITE",value:"#ffffff"},{id:"LILAC",value:"#eee6f7"},{id:"GOLD",value:"#fff5d6"},{id:"BERRY",value:"#f8e2e4"},{id:"ROSE",value:"#fbe8f0"},{id:"BLUE",value:"#e4f0fb"},{id:"SAGE",value:"#e5f2e5"}] as const;
 export type PatternColor=typeof PATTERN_COLORS[number]["id"];
@@ -83,9 +83,9 @@ export function commonCreamSelections(selections:LayerSelection[],decoration:Cak
 export function toggleLayerIngredient(selected:string[],key:string){
   return selected.includes(key)?(selected.length>1?selected.filter(value=>value!==key):selected):[...selected.slice(-1),key];
 }
-// Constructor rates: full coating per layer; top-only coating and topper once.
+// Coating is a flat surcharge for the whole cake, based on the cream type.
 export function layeredDesignPrices(config:LayeredCakeConfig,decoration:CakeDecoration){
-  return {...(config.catalogPricing?{topCream:1000,fullCream:1000,nameText:0,dogPortrait:5000,dogTopper:3000,GARLAND:0,CONFETTI:0,RUFFLES:0,SHELLS:0,ROPE:0,LEAVES:0,WAVE:0,BEADS:0,DROPS:0,SWAG:0}:{}),...config.designPrices,...(config.catalogPricing?{paws:3000,topCream:1000,fullCream:1000,dogTopper:3000}:{}),sideSeasonal:3000,christmasTree:3000,BEADS:1000,nameText:0};
+  return {...(config.catalogPricing?{topCream:1000,fullCream:1000,nameText:0,dogPortrait:5000,dogTopper:3000,GARLAND:0,CONFETTI:0,RUFFLES:0,SHELLS:0,ROPE:0,LEAVES:0,WAVE:0,BEADS:0,DROPS:0,SWAG:0}:{}),...config.designPrices,...(config.catalogPricing?{paws:3000,topCream:1000,fullCream:1000,dogTopper:3000}:{}),sideSeasonal:3000,christmasTree:3000,BEADS:1000,SWAG:1000,nameText:0,topCream:decoration.creamType==="PLANTBASEDMILK"?1500:0,fullCream:decoration.creamType==="PLANTBASEDMILK"?3000:1500};
 }
 export function decorationIsPriced(config:LayeredCakeConfig,decoration:CakeDecoration){
  const keys:DesignKey[]=[...(decoration.christmasTree?["christmasTree" as const]:[]),...(decoration.seasonal&&decoration.seasonal!=="NONE"?["sideSeasonal" as const]:[]),...(decoration.pattern&&decoration.pattern!=="NONE"?[decoration.pattern]:[]),...(decoration.coating==="TOP"?["topCream" as const]:decoration.coating==="FULL"?["fullCream" as const]:[]),...(decoration.paws?["paws" as const]:[]),...(decoration.bones?["bones" as const]:[]),...(decoration.dogPortrait?["dogPortrait" as const]:[]),...(decoration.dogTopper?["dogTopper" as const]:[]),...(decoration.nameText&&!decoration.dogPortrait&&!decoration.dogTopper?["nameText" as const]:[])];
@@ -105,7 +105,7 @@ export function decorationPrice(config:LayeredCakeConfig,count:number,decoration
   if(!decorationIsPriced(config,decoration))throw Error("Դիզայնի ընտրված մասերի գները դեռ չեն հրապարակվել։");
   if(decoration.nameText!==undefined&&typeof decoration.nameText!=="boolean"||decoration.petName!==undefined&&(typeof decoration.petName!=="string"||decoration.petName.length>40))throw Error("Ստուգիր կենդանու անունը։");
   const p=layeredDesignPrices(config,decoration);
-  return ((decoration.christmasTree?Math.round(p.christmasTree*100):0)+(decoration.seasonal&&decoration.seasonal!=="NONE"?Math.round(p.sideSeasonal*100):0)+(decoration.pattern&&decoration.pattern!=="NONE"?Math.round((p[decoration.pattern]??0)*100):0)+(decoration.coating==="FULL"?Math.round((p.fullCream??0)*100)*count:decoration.coating==="TOP"?Math.round((p.topCream??0)*100):0)+(decoration.paws?Math.round((p.paws??0)*100):0)+(decoration.bones?Math.round((p.bones??0)*100):0)+(decoration.dogPortrait?Math.round((p.dogPortrait??0)*100):0)+(decoration.dogTopper?Math.round((p.dogTopper??0)*100):0)+(decoration.nameText&&!decoration.dogPortrait&&!decoration.dogTopper?Math.round((p.nameText??0)*100):0))/100;
+  return ((decoration.christmasTree?Math.round(p.christmasTree*100):0)+(decoration.seasonal&&decoration.seasonal!=="NONE"?Math.round(p.sideSeasonal*100):0)+(decoration.pattern&&decoration.pattern!=="NONE"?Math.round((p[decoration.pattern]??0)*100):0)+(decoration.coating==="FULL"?Math.round((p.fullCream??0)*100):decoration.coating==="TOP"?Math.round((p.topCream??0)*100):0)+(decoration.paws?Math.round((p.paws??0)*100):0)+(decoration.bones?Math.round((p.bones??0)*100):0)+(decoration.dogPortrait?Math.round((p.dogPortrait??0)*100):0)+(decoration.dogTopper?Math.round((p.dogTopper??0)*100):0)+(decoration.nameText&&!decoration.dogPortrait&&!decoration.dogTopper?Math.round((p.nameText??0)*100):0))/100;
 }
 const noTopping={id:"",name:"",image:"",price:0};
 export function layeredCakePrice(config:LayeredCakeConfig,selections:LayerSelection[],toppingId:string,decoration:CakeDecoration=emptyDecoration()):number {

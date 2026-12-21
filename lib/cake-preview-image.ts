@@ -3,6 +3,13 @@
 // Paint the CSS 3D scene into a portable image. Each panel and SVG decoration
 // keeps its projected position; drawing by depth avoids flattening the cake.
 export async function captureCakePreview(root: HTMLElement): Promise<string> {
+  const webgl=root.querySelector<HTMLCanvasElement>("canvas[data-cake-webgl]");
+  if(webgl&&webgl.width&&webgl.height){
+    const image=document.createElement("canvas");image.width=webgl.width;image.height=webgl.height;
+    const context=image.getContext("2d");if(!context)throw Error("Canvas unavailable");
+    context.fillStyle="#faf7fd";context.fillRect(0,0,image.width,image.height);context.drawImage(webgl,0,0);
+    return image.toDataURL("image/jpeg",.88);
+  }
   await document.fonts.ready;
   const width=root.clientWidth,height=root.clientHeight;
   if(!width||!height)throw new Error("Cake preview is hidden");
