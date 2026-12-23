@@ -35,6 +35,7 @@ export interface FinanceOrder {
   status: "pending" | "sold" | "cancelled"; phone: string;
   delivery_info: Record<string, unknown>; items: SaleItem[];
   delivery_trash?: {amount:number;deleted_at:string;deleted_by:string}|null;
+  gift_card_amount?:number;
   delivery_fee: number; product_total: number;
   cake_total: number; party_total: number; available_total: number; updated_at:string;
 }

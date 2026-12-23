@@ -1,0 +1,13 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import type {CartItem} from "@/components/cart-context";
+import type {GiftCredentials} from "@/lib/gift-cards/types";
+import {giftT} from "@/lib/gift-cards/text";
+export interface GiftPayment extends GiftCredentials{amount:number;cardNumber:string;fingerprint:string}
+export function GiftCardRedeem({cart,total,language,onChange}:{cart:CartItem[];total:number;language:string;onChange:(payment:GiftPayment|null)=>void}){
+ const t=giftT(language),[identifier,setIdentifier]=useState(''),[pin,setPin]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[appliedFingerprint,setAppliedFingerprint]=useState('');const fingerprint=JSON.stringify(cart),latest=useRef(fingerprint);
+ useEffect(()=>{latest.current=fingerprint;},[fingerprint]);
+ const applied=appliedFingerprint===fingerprint;
+ async function apply(){const original=fingerprint;setBusy(true);setError('');try{const r=await fetch('/api/gift-cards/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,pin,items:cart,expectedTotal:total})});const data=await r.json();if(!r.ok||data.giftAmount<1)throw Error(data.error||'UNAVAILABLE');if(latest.current!==original)return;onChange({identifier,pin,amount:data.giftAmount,cardNumber:data.card_number,fingerprint:original});setAppliedFingerprint(original);}catch(e){setError(t(e instanceof Error?e.message:'error'));}finally{setBusy(false);}}
+ return <section className="space-y-3 rounded-2xl border border-purple-100 bg-purple-50/50 p-4"><h3 className="font-bold text-[#69429a]">{t('use')}</h3>{applied?<button type="button" className="text-sm text-[#69429a] underline" onClick={()=>{onChange(null);setAppliedFingerprint('');setPin('');}}>{t('remove')}</button>:<><input aria-label={t('number')} placeholder="CH-000001" autoComplete="off" maxLength={30} value={identifier} onChange={e=>setIdentifier(e.target.value.toUpperCase())} className="w-full rounded-xl border border-purple-200 p-3"/><input aria-label={t('pin')} placeholder={t('pin')} type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))} className="w-full rounded-xl border border-purple-200 p-3"/><button type="button" disabled={busy||!identifier||pin.length!==8} onClick={()=>void apply()} className="rounded-xl bg-[#69429a] px-5 py-2 text-white disabled:opacity-40">{t('apply')}</button></>}<p className="text-xs leading-5 text-gray-500">{t('pending')}</p>{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}</section>;
+}

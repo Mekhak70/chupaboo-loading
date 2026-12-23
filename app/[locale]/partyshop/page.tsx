@@ -358,7 +358,11 @@ const ImageModal = ({
 
 // ========== MAIN COMPONENT ==========
 export default function ShopPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const filterLabels = ({hy: ["Որոնել ապրանք", "Բոլոր գները", "Մինչև 1 000 ֏", "1 000–3 000 ֏", "3 000–5 000 ֏", "5 000 ֏-ից ավելի", "Սկզբնական հերթականություն", "Գինը՝ աճման", "Գինը՝ նվազման", "Մաքրել", "Ապրանքներ չեն գտնվել"], en: ["Search products", "All prices", "Under 1,000 AMD", "1,000–3,000 AMD", "3,000–5,000 AMD", "Over 5,000 AMD", "Default order", "Price: low to high", "Price: high to low", "Clear", "No products found"], ru: ["Поиск товаров", "Все цены", "До 1 000 AMD", "1 000–3 000 AMD", "3 000–5 000 AMD", "Более 5 000 AMD", "По умолчанию", "Сначала дешевле", "Сначала дороже", "Сбросить", "Товары не найдены"], pl: ["Szukaj produktów", "Wszystkie ceny", "Poniżej 1 000 AMD", "1 000–3 000 AMD", "3 000–5 000 AMD", "Powyżej 5 000 AMD", "Domyślna kolejność", "Cena rosnąco", "Cena malejąco", "Wyczyść", "Nie znaleziono produktów"]} as Record<string, string[]>)[language] || [];
+  const [search, setSearch] = useState("");
+  const [priceFilter, setPriceFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("default");
   const [loadError, setLoadError] = useState("");
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -581,6 +585,11 @@ export default function ShopPage() {
     return () => { cancelled = true; };
   }, []);
 
+  const filteredProducts = products.filter(product => product.stock > 0 &&
+    `${product.name} ${product.notes}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) &&
+    (priceFilter === "all" || (priceFilter === "low" ? product.price < 1000 : priceFilter === "mid" ? product.price >= 1000 && product.price < 3000 : priceFilter === "high" ? product.price >= 3000 && product.price <= 5000 : product.price > 5000))
+  ).sort((a, b) => sortOrder === "asc" ? a.price - b.price : sortOrder === "desc" ? b.price - a.price : 0);
+
   const modalProduct = modalProductId
     ? products.find(p => String(p.id) === modalProductId)
     : null;
@@ -664,13 +673,23 @@ export default function ShopPage() {
         {/* ========== PRODUCTS GRID ========== */}
         <section className="bg-white py-10">
           <div className="container mx-auto px-4">
-            {products.length === 0 ? (
+            <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-purple-50 p-4">
+              <input aria-label={filterLabels[0]} placeholder={filterLabels[0]} value={search} onChange={event => setSearch(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]" />
+              <select aria-label={filterLabels[1]} value={priceFilter} onChange={event => setPriceFilter(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]">
+                {["all", "low", "mid", "high", "above"].map((value, index) => <option key={value} value={value}>{filterLabels[index + 1]}</option>)}
+              </select>
+              <select aria-label={filterLabels[6]} value={sortOrder} onChange={event => setSortOrder(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]">
+                {["default", "asc", "desc"].map((value, index) => <option key={value} value={value}>{filterLabels[index + 6]}</option>)}
+              </select>
+              <button type="button" onClick={() => {setSearch(""); setPriceFilter("all"); setSortOrder("default");}} className="rounded-xl border border-purple-200 bg-white px-4 py-3 font-semibold text-[#69429a]">{filterLabels[9]}</button>
+            </div>
+            {filteredProducts.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">{t('noProductsAvailable')}</p>
+                <p className="text-gray-500 text-lg">{filterLabels[10]}</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {products.map((product) => {
+                {filteredProducts.map((product) => {
                   const productId = String(product.id);
                   const inCart = isProductInCart(productId);
                   const cartQuantity = getProductQuantity(productId);

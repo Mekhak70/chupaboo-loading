@@ -1,4 +1,6 @@
 "use client";
+import {GiftCardRedeem,type GiftPayment} from "@/components/gift-card-redeem";
+import {giftT} from "@/lib/gift-cards/text";
 import { prepareAdminCakePreviews } from "@/lib/cake-preview-image";
 import type { PatternColor } from "@/lib/layered-cake";
 import { useLayeredText } from "@/components/use-layered-text";
@@ -128,7 +130,7 @@ const getDiscountPercentForPartyShop = (cakePrice: number): number => {
 
 export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDrawerProps) {
   const { cart, updateQuantity, removeFromCart, orderInfo: contextOrderInfo, clearCart } = useCart();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [isDeliveryExpanded, setIsDeliveryExpanded] = useState(false);
   const [showDeliveryForm, setShowDeliveryForm] = useState(false);
@@ -242,7 +244,9 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const discountInfo = getDiscountInfo();
 
   const deliveryFeeToUse = tempOrderInfo.deliveryOption === "delivery" ? tempOrderInfo.deliveryFee : 0;
-  const effectiveTotal = productsTotal + deliveryFeeToUse;
+  const [giftPayment,setGiftPayment]=useState<GiftPayment|null>(null);
+  const giftAmount=giftPayment?.fingerprint===JSON.stringify(cart)?Math.min(productsTotal,giftPayment.amount):0;
+  const effectiveTotal = productsTotal + deliveryFeeToUse - giftAmount;
 
   // ========== GEOCODING & DISTANCE ==========
   const getCoordinatesFromAddress = async (address: string): Promise<{ lat: number; lon: number } | null> => {
@@ -688,23 +692,25 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     if(orderLock.current)return;
     orderLock.current=true;setRecordingOrder(true);setMessengerLink(null);setCheckoutError("");
     try {
-      const message=buildOrderMessage(platform);
+      let message=buildOrderMessage(platform);
       const cartForOrder = await prepareAdminCakePreviews(cart).catch(() =>
         cart.map(item => ({ ...item, options: item.options && { ...item.options, previewImage: undefined } })),
       );
       const payload=websiteOrderPayload(cartForOrder,tempOrderInfo,discountPercent);
-      const serialized=JSON.stringify(payload);
+      const useGift=giftAmount>0&&giftPayment;
+      const serialized=JSON.stringify({payload,giftCard:useGift?useGift.identifier:null});
       if(checkoutAttempt.current?.payload!==serialized)checkoutAttempt.current={id:randomId(),payload:serialized};
-      const response=await fetch("/api/checkout-record",{
+      const response=await fetch(useGift?"/api/gift-cards/checkout":"/api/checkout-record",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({id:checkoutAttempt.current.id,...payload}),
+        body:JSON.stringify({id:checkoutAttempt.current.id,...payload,...(useGift?{identifier:useGift.identifier,pin:useGift.pin,expectedTotal:productsTotal}:{})}),
         signal:AbortSignal.timeout(25000),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || result?.id !== checkoutAttempt.current.id) {
-        setCheckoutError(typeof result?.error === "string" ? result.error : t("orderSaveError"));
+        setCheckoutError(typeof result?.error === "string" ? (useGift?giftT(language)(result.error):result.error) : t("orderSaveError"));
         return;
       }
+      if(useGift)message+=`\n🎁 ${giftT(language)("covered")}: ${result.giftAmount} AMD · ${useGift.cardNumber}\n${giftT(language)("due")}: ${Math.max(0,productsTotal+(tempOrderInfo.deliveryOption==="delivery"?tempOrderInfo.deliveryFee:0)-result.giftAmount)} AMD\n${giftT(language)("pending")}\n`;
       const encodedMessage=encodeURIComponent(message);
       setMessengerLink({
         platform,
@@ -1211,6 +1217,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           {errors.deliveryTime && <p className="text-red-500 text-sm mt-2">{errors.deliveryTime}</p>}
                         </div>
 
+                        {process.env.NEXT_PUBLIC_GIFT_CARDS_ENABLED==="true"&&<GiftCardRedeem cart={cart} total={productsTotal} language={language} onChange={setGiftPayment}/>}
+
                         {/* Payment Method */}
                         <div>
                           <p className="text-lg font-semibold text-[#69429a] mb-3 flex items-center gap-2">
@@ -1300,6 +1308,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                   <div className="border-t pt-2 mt-2">
                     <div className="flex justify-between items-center">
                       <span className="font-semibold text-gray-700">{t('total')}</span>
+                      {giftAmount>0&&<span className="text-sm text-green-700">🎁 −{giftAmount} AMD</span>}
                       <span className="text-2xl font-bold text-[#69429a]">{effectiveTotal} {t('currency')}</span>
                     </div>
                   </div>

@@ -252,9 +252,9 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
 
   // Get responsive hero slides
   const heroSlides = useMemo(() => [
-    ...getHeroSlides(),
     ...(initialData.slides ?? []).map(slide=>({...slide,showFloatingImages:false,
       subtitle:"",ctaText:"",bgColor:""})),
+    ...getHeroSlides(),
   ], [initialData.slides]);
   const floatingImages = useMemo(() => getFloatingImages(), []);
 
