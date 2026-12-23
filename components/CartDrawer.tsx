@@ -217,7 +217,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const productsTotal = cart.reduce((total, item) => {
     const isCake = !!item.options?.cakeType;
-    const unitPrice = checkoutUnitPrice(item.price,hasCakeInCart&&!isCake?discountPercent:0);
+    const unitPrice = checkoutUnitPrice(item.price,hasCakeInCart&&!isCake&&item.options?.productKind!=="GIFT_CARD"?discountPercent:0);
 
     return total + unitPrice * (typeof item.quantity === "number" ? item.quantity : 0);
   }, 0);
@@ -227,7 +227,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
     const totalDiscount = cart.reduce((total, item) => {
       const isCake = !!item.options?.cakeType;
-      if (isCake) return total;
+      if (isCake || item.options?.productKind === "GIFT_CARD") return total;
       const discountAmount = item.price * (discountPercent / 100);
       return total + discountAmount * (typeof item.quantity === "number" ? item.quantity : 1);
     }, 0);
@@ -337,6 +337,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const layeredText=useLayeredText();
   const formatCakeOptions = (options: any): { emoji: string; label: string; value: string }[] | null => {
     if (!options) return null;
+    if(options.productKind==="GIFT_CARD")return [{emoji:"🎁",label:"Նվեր քարտ",value:`${options.amount} AMD`},...(options.recipient?[{emoji:"♡",label:"Ում համար",value:options.recipient}]:[]),...(options.giftMessage?[{emoji:"✉",label:"Շնորհավորանք",value:options.giftMessage}]:[])];
     if(options.productKind==="LAYERED_CAKE"&&Array.isArray(options.layers)){
       return [...options.layers.map((layer:any,index:number)=>({emoji:"🎂",label:`${t("cakeLayer")} ${index+1}`,value:`${layer.name} · ${(formatCakeOptions({...layer,productKind:undefined})||[]).map(detail=>detail.value).join(" · ")}`})),...(options.topping?.id?[{emoji:"✨",label:t("cakeTopDesign"),value:String(options.topping.name)}]:[]),...(options.decoration?[{emoji:"🎨",label:layeredText("decoration"),value:[layeredText(options.decoration.coating==='FULL'?'fullCream':options.decoration.coating==='TOP'?'topCream':'bare'),...(options.decoration.nameText&&!options.decoration.dogPortrait&&!options.decoration.dogTopper?[layeredText('nameOnly')]:[]),...(options.decoration.christmasTree?[layeredText('christmasTree')]:[]),...(options.decoration.petName&&options.decoration.nameText?[options.decoration.petName]:[]),...(options.decoration.creamType?[layeredText('cream')+': '+t(options.decoration.creamType)]:[]),...(options.decoration.creamType==='DAIRY'&&options.decoration.creamColor?[layeredText("creamShade")+": "+layeredText(("color"+options.decoration.creamColor) as `color${PatternColor}`)]:[]),...(options.decoration.fillBetween?[layeredText('between')]:[]),...(options.decoration.sideBones?[layeredText('sideBones')]:[]),...(options.decoration.topBones?[layeredText('topBones')]:[]),...(options.decoration.topRuffles?[layeredText('topRuffles')]:[]),...(options.decoration.seasonal&&options.decoration.seasonal!=="NONE"?[layeredText(options.decoration.seasonal)]:[]),...(options.decoration.paws?[layeredText('paws')]:[]),...(options.decoration.dogPortrait?[layeredText('photoName')]:[]),...(options.decoration.dogTopper?[layeredText('paperTopper')]:[]),...(options.decoration.pattern&&options.decoration.pattern!=='NONE'?[layeredText(options.decoration.pattern),...(options.decoration.patternColor?[layeredText(('color'+options.decoration.patternColor) as `color${PatternColor}`)]:[])]:[])].join(' · ')}]:[]),...(options.decoration?.customRequest?[{emoji:"✏️",label:layeredText("customDesign"),value:options.decoration.customRequest+' · '+layeredText("quote")}]:[])];
     }
@@ -588,10 +589,10 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
     cart.forEach((item) => {
       const isCake = !!item.options?.cakeType;
-      const finalPrice = checkoutUnitPrice(item.price,hasCakeInCart&&!isCake?discountPercent:0);
+      const finalPrice = checkoutUnitPrice(item.price,hasCakeInCart&&!isCake&&item.options?.productKind!=="GIFT_CARD"?discountPercent:0);
 
       message += `▸ ${item.name} — ${item.quantity} ${t('quantity') || "հատ"} — ${finalPrice * item.quantity} ${t('currency')}\n`;
-      if (isCake && item.options) {
+      if ((isCake || item.options?.productKind === "GIFT_CARD") && item.options) {
         for (const detail of formatCakeOptions(item.options) || []) {
           message += `   ${detail.emoji} ${detail.label}: ${detail.value}\n`;
         }
@@ -861,13 +862,13 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                     let effectivePrice = originalPrice;
                     let discountPercentForItem = 0;
 
-                    if (hasCakeInCart && !isCake && discountPercent > 0) {
+                    if (hasCakeInCart && !isCake && item.options?.productKind!=="GIFT_CARD" && discountPercent > 0) {
                       discountPercentForItem = discountPercent;
                       const discountAmount = originalPrice * (discountPercent / 100);
                       effectivePrice = Math.max(0, originalPrice - discountAmount);
                     }
 
-                    const itemCakeDetails = isCake ? formatCakeOptions(item.options) : null;
+                    const itemCakeDetails = (isCake || item.options?.productKind === "GIFT_CARD") ? formatCakeOptions(item.options) : null;
                     const isExpanded = expandedItems[`${item.id}-${idx}`] || false;
 
                     let imageUrl = PLACEHOLDER_IMAGE;
@@ -943,7 +944,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           </div>
                         </div>
 
-                        {((isCake && itemCakeDetails && itemCakeDetails.length > 0) || item?.ingredient) && (
+                        {((itemCakeDetails && itemCakeDetails.length > 0) || item?.ingredient) && (
                           <>
                             <button
                               onClick={() => toggleItemExpand(`${item.id}-${idx}`)}

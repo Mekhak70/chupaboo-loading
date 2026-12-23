@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
+import { bannerLink } from "@/lib/banner-link";
+
 const BUCKET = "homepage-images";
 const ADMIN_UID = "5d86c4c6-a328-47ae-8f8e-4fa97339de14";
 const icons = { HelpCircle, Heart, Truck, Shield, CakeSlice, PawPrint, CreditCard, Clock };
@@ -143,6 +145,7 @@ export function AdminHomepage({ initialLanguage = "hy", onBusyChange }: {
       if (!draft.title.trim()) throw new Error(kind === "slide" ? "Լրացրու նկարի նկարագրությունը։" : "Լրացրու հարցը։");
       if (kind === "faq" && !draft.answer.trim()) throw new Error("Լրացրու պատասխանը։");
       if (kind === "slide" && !desktop && !editing?.desktop_path) throw new Error("Ընտրիր համակարգչի համար բանեռի նկարը։");
+      if(kind === "slide" && draft.answer.trim() && !bannerLink(draft.answer)) throw new Error("Գրիր https:// հասցե կամ կայքի ներսի /hy/... հղում։");
       const uploaded: string[] = [];
       let saved = false;
       try {
@@ -158,7 +161,7 @@ export function AdminHomepage({ initialLanguage = "hy", onBusyChange }: {
         const desktopPath = kind === "slide" ? await upload(desktop, editing?.desktop_path ?? null) : null;
         const mobilePath = kind === "slide" ? await upload(mobile, editing?.mobile_path ?? null) : null;
         const values = {
-          title: draft.title.trim(), answer: kind === "faq" ? draft.answer.trim() : "",
+          title: draft.title.trim(), answer: kind === "faq" ? draft.answer.trim() : bannerLink(draft.answer),
           icon: kind === "faq" ? draft.icon : "HelpCircle",
           desktop_path: desktopPath, mobile_path: mobilePath, is_active: draft.isActive,
         };
@@ -246,6 +249,10 @@ export function AdminHomepage({ initialLanguage = "hy", onBusyChange }: {
             </label>
             {kind === "slide" ? (
               <>
+                <label className="block text-sm font-medium text-gray-700">Բաների հղումը · ոչ պարտադիր
+                  <input type="text" inputMode="url" maxLength={2000} value={draft.answer} onChange={event=>setDraft({...draft,answer:event.target.value})} placeholder="https://chupaboo.com/hy/cakes կամ /hy/cakes" className={field}/>
+                  <span className="mt-2 block text-xs text-gray-500">Բաների վրա սեղմելիս կբացվի այս էջը։ Դատարկ թողնելու դեպքում բաները հղում չի ունենա։</span>
+                </label>
                 <div className="grid gap-5 md:grid-cols-2">
                   <ImagePicker label="Համակարգչի նկար *" value={desktopPreview || imageUrl(editing?.desktop_path ?? null)} disabled={busy} onChange={(file) => choose(file, "desktop")} />
                   <div className="space-y-2">
@@ -253,7 +260,7 @@ export function AdminHomepage({ initialLanguage = "hy", onBusyChange }: {
                     {(mobile || editing?.mobile_path) && <button type="button" onClick={() => { setMobile(null); if (editing) setEditing({ ...editing, mobile_path: null }); }} className={button}>Հանել հեռախոսի նկարը</button>}
                   </div>
                 </div>
-                <p className="text-xs leading-6 text-gray-500">JPG, PNG կամ WebP · յուրաքանչյուր նկար՝ մինչև 5 MB։ Եթե հեռախոսի նկար չկա, կայքին միացնելիս կօգտագործենք համակարգչի նկարը։</p>
+                <p className="text-xs leading-6 text-gray-500">JPG, PNG կամ WebP · յուրաքանչյուր նկար՝ մինչև 5 MB։ Եթե հեռախոսի նկար չկա, կօգտագործենք համակարգչի նկարը։</p>
               </>
             ) : (
               <>

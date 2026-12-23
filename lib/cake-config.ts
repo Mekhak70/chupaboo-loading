@@ -56,7 +56,7 @@ function ingredientAdjustment(product: CatalogCake, config: CakeConfiguration): 
   return cakeRecipeAdjustment(product.category,product.cream,config);
 }
 function designAdjustment(product: CatalogCake, design: CakeDesign | ""): number {
-  if (design === "NAME_TEXT" && product.designs.includes("NAME_TEXT")) return 500;
+  if (design === "NAME_TEXT") return 0;
   return design === "CUSTOM_PHOTO" && product.designs.includes("CUSTOM_PHOTO") ? 5000 : 0;
 }
 export function calculateCatalogCakePrice(product: CatalogCake, config: CakeConfiguration): number {

@@ -21,6 +21,8 @@ export function Header() {
     { href: `/${language}/cakes`, label: t("cakes") },
     { href: `/${language}/available`, label: t("available") },
     { href: `/${language}/partyshop`, label: t("partyshop") },
+    // Gift cards are temporarily hidden until launch. Keep the page and navigation entry.
+    // { href: `/${language}/gift-cards`, label: ({hy:"Նվեր քարտ",en:"Gift cards",ru:"Подарочные карты",pl:"Karty podarunkowe"})[language] },
     { href: `/${language}/about`, label: t("about") },
     { href: `/${language}/contact`, label: t("contact") },
 

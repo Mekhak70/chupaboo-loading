@@ -54,17 +54,6 @@ const isMobileDevice = (): boolean => {
 // Hero slides with responsive images
 const getHeroSlides = () => [
   {
-    id: 2,
-    showFloatingImages: false,
-    imageDesktop: "/chupaboo-giveaway.jpg",
-    imageMobile: "/chupaboo-giveaway-mobile.jpg",
-    title: "Chupaboo Giveaway",
-    subtitle: "",
-    ctaText: "",
-    ctaLink: "https://www.instagram.com/p/De6wRuSCFj9/?img_index=1",
-    bgColor: "",
-  },
-  {
     id: 1,
     showFloatingImages: true,
     imageDesktop: homepageDesktop,
@@ -262,7 +251,11 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
   }, []);
 
   // Get responsive hero slides
-  const heroSlides = useMemo(() => getHeroSlides(), []);
+  const heroSlides = useMemo(() => [
+    ...getHeroSlides(),
+    ...(initialData.slides ?? []).map(slide=>({...slide,showFloatingImages:false,
+      subtitle:"",ctaText:"",bgColor:""})),
+  ], [initialData.slides]);
   const floatingImages = useMemo(() => getFloatingImages(), []);
 
   // ADS
@@ -616,16 +609,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
                   className={`absolute inset-0 transition-all duration-700 ease-out ${idx === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
                     }`}
                 >
-                  {slide.ctaLink && (
-                    <a
-                      href={slide.ctaLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Chupaboo giveaway on Instagram"
-                      tabIndex={idx === currentSlide ? 0 : -1}
-                      className={`absolute inset-0 z-30 ${idx === currentSlide ? "" : "pointer-events-none"}`}
-                    />
-                  )}
+                  {slide.ctaLink&&<a href={slide.ctaLink} aria-label={slide.title||"Chupaboo"} tabIndex={idx===currentSlide?0:-1} className={`absolute inset-0 z-30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#aed137] ${idx===currentSlide?"":"pointer-events-none"}`}/>}
                   {/* Desktop and mobile banner images; switch at 768px. */}
                   <Image
                     src={slide.imageDesktop}
@@ -715,7 +699,8 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
               ))}
             </div>
 
-            {/* Navigation Buttons */}
+            {/* Navigation is needed only when multiple banners are available. */}
+            {heroSlides.length > 1 && <>
             <button
               onClick={prevSlide}
               className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-40 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full p-1.5 md:p-2 transition-all hover:scale-110"
@@ -728,6 +713,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             >
               <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-white" />
             </button>
+            </>}
           </section>
         </ScrollReveal>
 

@@ -5,6 +5,10 @@ const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
 
+const storageHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : null;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   compress: true,
@@ -13,7 +17,14 @@ const nextConfig: NextConfig = {
     optimizeCss: true,
   },
   images: {
+    qualities: [75, 90],
     remotePatterns: [
+      ...(storageHost ? [{
+        protocol: "https" as const,
+        hostname: storageHost,
+        port: "",
+        pathname: "/storage/v1/object/public/homepage-images/**",
+      }] : []),
       {
         protocol: "https",
         hostname: "chupaboo.com",

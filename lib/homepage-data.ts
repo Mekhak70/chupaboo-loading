@@ -1,3 +1,4 @@
+import { bannerLink } from "@/lib/banner-link";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -24,11 +25,29 @@ export async function getHomepageData(language: string) {
   let available: any[] = [];
   let productsParty: any[] = [];
   let faqs: any[] = [];
+  let slides: {id:string;title:string;imageDesktop:string;imageMobile:string;ctaLink:string}[] = [];
 
   let catalogError = "";
   let faqError = "";
 
   await Promise.all([
+    (async () => {
+      try {
+        const rows: {id:string;title:string;desktop_path:string;mobile_path:string|null;answer:string}[] = [];
+        for (let offset=0;;offset+=500) {
+          const {data,error}=await supabase.from("homepage_content")
+            .select("id,title,desktop_path,mobile_path,answer").eq("kind","slide")
+            .eq("language",language).eq("is_active",true)
+            .order("sort_order").order("id").range(offset,offset+499);
+          if(error)throw error;
+          rows.push(...(data??[]));
+          if(!data||data.length<500)break;
+        }
+        const imageUrl=(path:string)=>supabase.storage.from("homepage-images").getPublicUrl(path).data.publicUrl;
+        slides=rows.filter(row=>!!row.desktop_path).map(row=>({id:row.id,title:row.title,
+          ctaLink:bannerLink(row.answer),imageDesktop:imageUrl(row.desktop_path),imageMobile:imageUrl(row.mobile_path||row.desktop_path)}));
+      } catch(error) { console.error("Homepage slides error:",error); }
+    })(),
     (async () => {
       try {
         const rows: any[] = [];
@@ -138,6 +157,7 @@ export async function getHomepageData(language: string) {
     available,
     productsParty,
     faqs,
+    slides,
     catalogError,
     faqError,
   };

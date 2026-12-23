@@ -43,6 +43,17 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Ապրանքի տվյալները սխալ են։" }, { status: 400 });
       }
     }
+    for (const item of data.items) {
+      if (item.options?.productKind === "GIFT_CARD" || item.id.startsWith("gift-card-")) {
+        const amount = item.options?.amount;
+        if (item.options?.productKind !== "GIFT_CARD" || !Number.isSafeInteger(amount) || amount < 5000 || amount > 50000 ||
+            item.price !== amount || item.id !== `gift-card-${amount}` ||
+            typeof item.options.recipient !== "string" || item.options.recipient.length > 80 ||
+            typeof item.options.giftMessage !== "string" || item.options.giftMessage.length > 500) {
+          return NextResponse.json({ error: "Նվեր քարտի տվյալները սխալ են։" }, { status: 400 });
+        }
+      }
+    }
     const client = createClient(url,key,{ auth: { persistSession:false, autoRefreshToken:false } });
     const payload = { phone:data.phone, delivery:data.delivery, deliveryFee:data.deliveryFee, items:data.items };
     const { error } = await client.rpc("submit_website_order",{ p_id:data.id, p_payload:payload });
