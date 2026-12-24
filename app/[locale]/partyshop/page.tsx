@@ -27,6 +27,13 @@ const getDiscountPercent = (cakePrice: number): number => {
 
 // ========== PARTY SHOP DISCOUNT POPUP ==========
 const PartyShopDiscountPopup = () => {
+  const { language } = useLanguage();
+  const copy = ({
+    hy: ["Party Shop-ի զեղչ", "տորթի հետ", "Տորթի գինը", "Զեղչ", "15,000–19,999 դրամ արժողությամբ տորթ գնելիս", "20,000 դրամ և ավելի արժողությամբ տորթ գնելիս", "Զեղչը կիրառվում է միայն Party Shop-ի ապրանքների վրա", "Հասկացա՛"],
+    en: ["Party Shop discount", "with your cake", "Cake price", "Discount", "When buying a cake priced 15,000–19,999 AMD", "When buying a cake priced 20,000 AMD or more", "The discount applies only to Party Shop products", "Got it"],
+    ru: ["Скидка в Party Shop", "при покупке торта", "Цена торта", "Скидка", "При покупке торта за 15 000–19 999 AMD", "При покупке торта от 20 000 AMD", "Скидка действует только на товары Party Shop", "Понятно"],
+    pl: ["Rabat w Party Shop", "przy zakupie tortu", "Cena tortu", "Rabat", "Przy zakupie tortu za 15 000–19 999 AMD", "Przy zakupie tortu od 20 000 AMD", "Rabat dotyczy tylko produktów Party Shop", "Rozumiem"],
+  } as Record<string, string[]>)[language];
   const [isVisible, setIsVisible] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const popupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -83,9 +90,9 @@ const PartyShopDiscountPopup = () => {
                 <div className="text-5xl mb-3 animate-bounce">🎉</div>
 
                 <h2 className="text-2xl font-black text-white leading-tight">
-                  Party Shop-ի զեղչ
+                  {copy[0]}
                   <br />
-                  <span className="text-white">տորթի հետ</span>
+                  <span className="text-white">{copy[1]}</span>
                 </h2>
               </div>
 
@@ -93,40 +100,40 @@ const PartyShopDiscountPopup = () => {
                 <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-600">Տորթի գինը</p>
-                      <p className="text-xl font-bold text-gray-800">15,000 - 20,000 AMD</p>
+                      <p className="text-sm text-gray-600">{copy[2]}</p>
+                      <p className="text-xl font-bold text-gray-800">15,000–19,999 AMD</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-gray-600">Զեղչ</p>
+                      <p className="text-sm text-gray-600">{copy[3]}</p>
                       <p className="text-2xl font-black text-green-600">10%</p>
                     </div>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">🎯 15,000 դրամը գերազանցող տորթ գնելիս</p>
+                  <p className="text-xs text-gray-500 mt-2">🎯 {copy[4]}</p>
                 </div>
 
                 <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-600">Տորթի գինը</p>
+                      <p className="text-sm text-gray-600">{copy[2]}</p>
                       <p className="text-xl font-bold text-gray-800">20,000+ AMD</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-gray-600">Զեղչ</p>
+                      <p className="text-sm text-gray-600">{copy[3]}</p>
                       <p className="text-2xl font-black text-green-600">15%</p>
                     </div>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">🎯 20,000 դրամը գերազանցող տորթ գնելիս</p>
+                  <p className="text-xs text-gray-500 mt-2">🎯 {copy[5]}</p>
                 </div>
 
                 <div className="bg-blue-50 rounded-xl p-3 border border-blue-200">
-                  <p className="text-xs text-blue-700 text-center">💡 Զեղչը կիրառվում է <strong>միայն Party Shop-ի</strong> ապրանքների վրա</p>
+                  <p className="text-xs text-blue-700 text-center">💡 {copy[6]}</p>
                 </div>
 
                 <button
                   onClick={handleClose}
                   className="w-full py-3 rounded-xl bg-[#69429a] text-white font-semibold hover:bg-[#7c4fb3] transition-all shadow-md hover:shadow-lg"
                 >
-                  Հասկացա՛
+                  {copy[7]}
                 </button>
               </div>
             </div>
@@ -359,10 +366,22 @@ const ImageModal = ({
 // ========== MAIN COMPONENT ==========
 export default function ShopPage() {
   const { t, language } = useLanguage();
-  const filterLabels = ({hy: ["Որոնել ապրանք", "Բոլոր գները", "Մինչև 1 000 ֏", "1 000–3 000 ֏", "3 000–5 000 ֏", "5 000 ֏-ից ավելի", "Սկզբնական հերթականություն", "Գինը՝ աճման", "Գինը՝ նվազման", "Մաքրել", "Ապրանքներ չեն գտնվել"], en: ["Search products", "All prices", "Under 1,000 AMD", "1,000–3,000 AMD", "3,000–5,000 AMD", "Over 5,000 AMD", "Default order", "Price: low to high", "Price: high to low", "Clear", "No products found"], ru: ["Поиск товаров", "Все цены", "До 1 000 AMD", "1 000–3 000 AMD", "3 000–5 000 AMD", "Более 5 000 AMD", "По умолчанию", "Сначала дешевле", "Сначала дороже", "Сбросить", "Товары не найдены"], pl: ["Szukaj produktów", "Wszystkie ceny", "Poniżej 1 000 AMD", "1 000–3 000 AMD", "3 000–5 000 AMD", "Powyżej 5 000 AMD", "Domyślna kolejność", "Cena rosnąco", "Cena malejąco", "Wyczyść", "Nie znaleziono produktów"]} as Record<string, string[]>)[language] || [];
-  const [search, setSearch] = useState("");
-  const [priceFilter, setPriceFilter] = useState("all");
-  const [sortOrder, setSortOrder] = useState("default");
+  const discountBanner = ({
+    hy: ["Party Shop հատուկ զեղչեր", "Ստացեք զեղչեր՝ կախված Ձեր գնումների ընդհանուր արժեքից։"],
+    en: ["Party Shop special discounts", "Get discounts based on the total value of your purchases."],
+    ru: ["Специальные скидки в Party Shop", "Получайте скидки в зависимости от общей суммы покупок."],
+    pl: ["Specjalne rabaty w Party Shop", "Otrzymuj rabaty zależne od łącznej wartości zakupów."],
+  } as Record<string, string[]>)[language];
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const categoryLabels = ({hy: ["Բոլորը", "Գլխարկներ", "Վզկապներ", "Մոմեր", "Փուչիկներ", "Պաստառներ", "Հագուստ"], en: ["All", "Hats", "Bow ties", "Candles", "Balloons", "Banners", "Outfits"], ru: ["Все", "Колпачки", "Галстуки", "Свечи", "Шары", "Гирлянды", "Наряды"], pl: ["Wszystkie", "Czapeczki", "Muszki", "Świeczki", "Balony", "Girlandy", "Stroje"]} as Record<string, string[]>)[language] || [];
+  const productCategory = (name: string) => {
+    if (/banner|bunting|garland|պաստառ|գիրլյանդ|гирлянд|баннер|girland/i.test(name)) return "banners";
+    if (/գլխարկ|колпак|колпач|шап|hat|czap|kapel/i.test(name)) return "hats";
+    if (/վ[զս]կապ|բանդան|галст|бабоч|бандан|\bbows?\b|bandan|necktie|\bties?\b|muszk|krawat/i.test(name)) return "ties";
+    if (/մոմ|свеч|candl|świec|swiec/i.test(name)) return "candles";
+    if (/փուչիկ|пուչիկ|шар|balloon|balon/i.test(name)) return "balloons";
+    return "other";
+  };
   const [loadError, setLoadError] = useState("");
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -586,9 +605,8 @@ export default function ShopPage() {
   }, []);
 
   const filteredProducts = products.filter(product => product.stock > 0 &&
-    `${product.name} ${product.notes}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) &&
-    (priceFilter === "all" || (priceFilter === "low" ? product.price < 1000 : priceFilter === "mid" ? product.price >= 1000 && product.price < 3000 : priceFilter === "high" ? product.price >= 3000 && product.price <= 5000 : product.price > 5000))
-  ).sort((a, b) => sortOrder === "asc" ? a.price - b.price : sortOrder === "desc" ? b.price - a.price : 0);
+    (categoryFilter === "all" || productCategory(product.name) === categoryFilter)
+  );
 
   const modalProduct = modalProductId
     ? products.find(p => String(p.id) === modalProductId)
@@ -646,10 +664,10 @@ export default function ShopPage() {
                 </div>
                 <div>
                   <p className="font-bold text-gray-800 text-sm sm:text-base">
-                    🎉 Party Shop Հատուկ Զեղչեր
+                    🎉 {discountBanner[0]}
                   </p>
                   <p className="text-xs text-gray-600">
-                    Ստացեք զեղչեր՝ կախված Ձեր գնումների ընդհանուր արժեքից։
+                    {discountBanner[1]}
                   </p>
                 </div>
               </div>
@@ -673,19 +691,17 @@ export default function ShopPage() {
         {/* ========== PRODUCTS GRID ========== */}
         <section className="bg-white py-10">
           <div className="container mx-auto px-4">
-            <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-purple-50 p-4">
-              <input aria-label={filterLabels[0]} placeholder={filterLabels[0]} value={search} onChange={event => setSearch(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]" />
-              <select aria-label={filterLabels[1]} value={priceFilter} onChange={event => setPriceFilter(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]">
-                {["all", "low", "mid", "high", "above"].map((value, index) => <option key={value} value={value}>{filterLabels[index + 1]}</option>)}
-              </select>
-              <select aria-label={filterLabels[6]} value={sortOrder} onChange={event => setSortOrder(event.target.value)} className="min-w-0 rounded-xl border border-purple-200 bg-white px-4 py-3 text-[#69429a]">
-                {["default", "asc", "desc"].map((value, index) => <option key={value} value={value}>{filterLabels[index + 6]}</option>)}
-              </select>
-              <button type="button" onClick={() => {setSearch(""); setPriceFilter("all"); setSortOrder("default");}} className="rounded-xl border border-purple-200 bg-white px-4 py-3 font-semibold text-[#69429a]">{filterLabels[9]}</button>
+            <div className="mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label={language === "hy" ? "Ապրանքի տեսակը" : "Product type"}>
+              {["all", "hats", "ties", "candles", "balloons", "banners", "other"].map((category, index) => (
+                <button key={category} type="button" aria-pressed={categoryFilter === category} onClick={() => setCategoryFilter(category)} className={`flex flex-col items-center justify-center gap-2 min-w-[84px] rounded-2xl border-2 px-4 py-3 text-sm font-semibold transition-colors ${categoryFilter === category ? "border-[#b1d332] bg-[#f5f9df] text-[#69429a]" : "border-purple-100 bg-white text-[#69429a] hover:border-purple-300"}`}>
+                  <span aria-hidden="true" className="text-3xl">{category === "hats" ? <svg viewBox="0 0 32 32" className="h-9 w-9"><path d="M16 4 5 27Q16 31 27 27Z" fill="#a98bd2" stroke="#69429a" strokeWidth="1.5" strokeLinejoin="round"/><path d="m10 17 11 5M7 23l8 4M14 9l9 17" fill="none" stroke="#ffdc55" strokeWidth="3"/><circle cx="16" cy="4" r="3" fill="#ffca55"/><path d="m3 9 2 2m22-1 2-2M3 19l2-1m23 1 2 1" stroke="#e984ad" strokeWidth="2" strokeLinecap="round"/></svg>  : category === "other" ? <img src="/festive-dog-outfit-icon.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : ["🛍️", "", "🎀", "🕯️", "🎈", "🎏", ""][index]}</span>
+                  <span className="max-w-[160px] leading-snug">{categoryLabels[index]}</span>
+                </button>
+              ))}
             </div>
             {filteredProducts.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">{filterLabels[10]}</p>
+                <p className="text-gray-500 text-lg">{t('noProductsAvailable')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
