@@ -42,6 +42,7 @@ interface Ad {
   ctaText: string;
   ctaLink: string;
   icon: string;
+  logo?: string;
   bgColor: string;
 }
 
@@ -109,7 +110,7 @@ const ScrollReveal = ({ children, delay = 0, direction = "up", className = "" }:
       className={className}
     >
       {children}
-      
+
     </motion.div>
   );
 };
@@ -278,6 +279,7 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
         ctaLink: "https://pettaxi.am",
         bgColor: "from-[#4a90e2] to-[#2c5aa0]",
         icon: "🚕",
+        logo: "/pet-taxi-ad-logo.jpg",
       },
 
     ],
@@ -432,104 +434,9 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
     };
   }, [currentSlide, isAutoPlaying, nextSlide, heroSlides.length]);
 
-  // Products slider state
-  const [isProductsAutoPlaying, setIsProductsAutoPlaying] = useState(true);
-  const productsControls = useAnimation();
-
-  // PartyShop slider state
-  const [isPartyShopAutoPlaying, setIsPartyShopAutoPlaying] = useState(true);
-
-  const availableProductsControls = useAnimation();
-
-  useEffect(() => {
-    if (!products.length) return;
-
-    if (!isPartyShopAutoPlaying) {
-      availableProductsControls.stop();
-      return;
-    }
-
-    const itemWidth =
-      window.innerWidth < 768
-        ? 240 + 16 // mobile
-        : window.innerWidth < 1024
-          ? 280 + 24 // tablet
-          : 320 + 24; // desktop
-
-    const totalWidth = products.slice(0, 6).length * itemWidth;
-
-    availableProductsControls.set({ x: 0 });
-
-    availableProductsControls.start({
-      x: [0, -totalWidth],
-      transition: {
-        duration: 20,
-        ease: "linear",
-        repeat: Infinity,
-        repeatType: "loop",
-      },
-    });
-  }, [products, isPartyShopAutoPlaying, availableProductsControls]);
-
-
-  const partyShopControls = useAnimation();
-
-  // Products slider animation
-  const visibleProductsCount = useMemo(
-    () => Math.min(filteredProducts.length, 6),
-    [filteredProducts.length]
-  );
-
-  useEffect(() => {
-    if (!isProductsAutoPlaying) {
-      productsControls.stop();
-      return;
-    }
-
-    const itemWidth = 320 + 24;
-    const totalWidth = visibleProductsCount * itemWidth;
-
-    productsControls.start({
-      x: [0, -totalWidth],
-      transition: {
-        duration: 30,
-        repeat: Infinity,
-        ease: "linear",
-        repeatType: "loop"
-      }
-    });
-  }, [isProductsAutoPlaying, visibleProductsCount, productsControls]);
-
-  // PartyShop slider animation
-  useEffect(() => {
-    if (!products.length) return;
-
-    if (!isPartyShopAutoPlaying) {
-      partyShopControls.stop();
-      return;
-    }
-
-    const itemWidth =
-      window.innerWidth < 768
-        ? 240 + 16 // mobile
-        : window.innerWidth < 1024
-          ? 280 + 24 // tablet
-          : 320 + 24; // desktop
-
-    const totalWidth = products.slice(0, 6).length * itemWidth;
-
-    partyShopControls.set({ x: 0 });
-
-    partyShopControls.start({
-      x: [0, -totalWidth],
-      transition: {
-        duration: 20,
-        ease: "linear",
-        repeat: Infinity,
-        repeatType: "loop",
-      },
-    });
-  }, [products, isPartyShopAutoPlaying, partyShopControls]);
+  const cakeLoop = useMemo(() => products.length ? Array.from({length: 6}, (_, i) => products[i % Math.min(6, products.length)]) : [], [products]);
+  const availableLoop = useMemo(() => available.length ? Array.from({length: Math.max(6, available.length)}, (_, i) => available[i % available.length]) : [], [available]);
+  const partyLoop = useMemo(() => productsParty.length ? Array.from({length: 6}, (_, i) => productsParty[i % Math.min(6, productsParty.length)]) : [], [productsParty]);
 
   const getWorkingImageUrl = (url: string) => {
     if (!url) return PLACEHOLDER_IMAGE;
@@ -717,7 +624,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
           </section>
         </ScrollReveal>
 
-       
+
 
         {catalogError && <p role="alert">{catalogError}</p>}
         {/* PRODUCTS SECTION */}
@@ -733,22 +640,17 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             </ScrollReveal>
 
             <div
-              className="relative overflow-hidden w-full min-w-0 max-w-full"
-              onMouseEnter={() => setIsProductsAutoPlaying(false)}
-              onMouseLeave={() => setIsProductsAutoPlaying(true)}
+              className="product-marquee relative overflow-hidden w-full min-w-0 max-w-full"
             >
               <motion.div
-                className="flex gap-4 md:gap-6 will-change-transform"
-                animate={partyShopControls}
+                className="product-marquee-track flex gap-4 md:gap-6 will-change-transform"
                 style={{
                   width: "fit-content",
-                  WebkitTransform: "translate3d(0,0,0)",
-                  transform: "translate3d(0,0,0)",
                   WebkitBackfaceVisibility: "hidden",
                   backfaceVisibility: "hidden",
                 }}
               >
-                {[...products.slice(0, 6), ...products.slice(0, 6)].map((product, idx) => (
+                {[...cakeLoop, ...cakeLoop].map((product, idx) => (
                   <Link
                     key={`${product.id}-${idx}`}
                     href={`/${locale}/product/${product.id}`}
@@ -759,10 +661,10 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
                         <img
                           src={product.image}
                           alt={product.name}
-                          
+
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                           sizes="(max-width: 768px) 240px, (max-width: 1024px) 280px, 320px"
-                          
+
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                       </div>
@@ -784,15 +686,15 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             <Link href={`/${locale}/cakes`}>
               <button
                 className="
-                  group relative px-6 md:px-8 py-2.5 md:py-3 
-                  rounded-full 
-                  bg-[#69429a] text-white 
-                  font-semibold text-base md:text-lg 
-                  transition-all duration-300 ease-out 
-                  hover:bg-[#7c4fb3] 
-                  hover:scale-105 hover:-translate-y-0.5 
+                  group relative px-6 md:px-8 py-2.5 md:py-3
+                  rounded-full
+                  bg-[#69429a] text-white
+                  font-semibold text-base md:text-lg
+                  transition-all duration-300 ease-out
+                  hover:bg-[#7c4fb3]
+                  hover:scale-105 hover:-translate-y-0.5
                   active:scale-95 active:translate-y-0
-                  shadow-lg hover:shadow-xl 
+                  shadow-lg hover:shadow-xl
                   active:shadow-md
                   overflow-hidden
                   cursor-pointer
@@ -819,95 +721,6 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
           </div>
         </ScrollReveal>
 
-        {/* ========== AVAILABLE PRODUCTS SECTION ========== */}
-        <section className="bg-white py-12 md:py-20 overflow-hidden">
-          <div className="container mx-auto px-4">
-            <ScrollReveal direction="up">
-              <Link href={`/${locale}/available`}>
-                <div className="text-center mb-8 md:mb-12">
-                  <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#69429a] mb-2 md:mb-3">
-                    {t("available")}
-                  </h2>
-                  <div className="w-20 md:w-24 h-0.5 md:h-1 bg-[#aed137] mx-auto rounded-full" />
-                </div>
-              </Link>
-            </ScrollReveal>
-
-            <div
-              className="relative overflow-hidden w-full min-w-0 max-w-full"
-              onMouseEnter={() => setIsProductsAutoPlaying(false)}
-              onMouseLeave={() => setIsProductsAutoPlaying(true)}
-            >
-              <motion.div
-                className="flex gap-4 md:gap-6 will-change-transform"
-                animate={availableProductsControls}
-                style={{
-                  width: "fit-content",
-                  WebkitTransform: "translate3d(0,0,0)",
-                  transform: "translate3d(0,0,0)",
-                  WebkitBackfaceVisibility: "hidden",
-                  backfaceVisibility: "hidden",
-                }}
-              >
-                {[...available,
-                ...available
-                ].map((product, idx) => (
-
-                  <Link href={`/${locale}/product/available/${product.id}`}
-                    key={`${product.id}-${idx}`}
-
-                    className="w-[240px] min-w-[240px] max-w-[240px] md:w-[280px] md:min-w-[280px] md:max-w-[280px] lg:w-[320px] lg:min-w-[320px] lg:max-w-[320px] group block flex-shrink-0"
-                  >
-                    <div className="relative rounded-xl md:rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 bg-white border border-gray-100">
-                      <div className="relative w-full aspect-square overflow-hidden">
-                        <img
-                          src={product.image || PLACEHOLDER_IMAGE}
-                          alt={product.name || "Առկա ապրանք"}
-                          
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                          sizes="(max-width: 768px) 240px, (max-width: 1024px) 280px, 320px"
-                        />
-
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                        <div className="absolute top-3 left-3">
-                          <span className="inline-flex items-center gap-1 bg-[#aed137] text-white text-xs md:text-sm font-bold px-3 py-1.5 rounded-full shadow-md">
-                            ✓ {t("inStock")}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="p-3 md:p-4 text-center bg-white">
-                        <h3 className="font-semibold text-gray-800 text-base md:text-lg group-hover:text-[#69429a] transition-colors line-clamp-2">
-                          {product.name}
-                        </h3>
-
-                        {product.price > 0 && (
-                          <p className="text-sm md:text-base font-bold text-[#69429a] mt-2">
-                            {Number(product.price).toLocaleString()} AMD
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </motion.div>
-            </div>
-
-            <ScrollReveal direction="up" delay={0.3}>
-              <div className="flex justify-center mt-8 md:mt-12">
-                <Link href={`/${locale}/available`}>
-                  <button
-                    className="px-6 md:px-8 py-2.5 md:py-3 rounded-full bg-[#69429a] text-white font-semibold text-base md:text-lg transition-all hover:bg-[#7c4fb3] hover:scale-105 shadow-lg"
-                  >
-                    {t("viewAllProductsLabel")} →
-                  </button>
-                </Link>
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
-
         {/* PARTY SHOP SECTION */}
         <section className="bg-gray-50 py-12 md:py-20 overflow-hidden">
           <div className="container mx-auto px-4">
@@ -921,22 +734,17 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             </ScrollReveal>
 
             <div
-              className="relative overflow-hidden w-full min-w-0 max-w-full"
-              onPointerEnter={() => setIsPartyShopAutoPlaying(false)}
-              onPointerLeave={() => setIsPartyShopAutoPlaying(true)}
+              className="product-marquee relative overflow-hidden w-full min-w-0 max-w-full"
             >
               <motion.div
-                className="flex gap-4 md:gap-6 will-change-transform"
-                animate={partyShopControls}
+                className="product-marquee-track flex gap-4 md:gap-6 will-change-transform"
                 style={{
                   width: "fit-content",
-                  WebkitTransform: "translate3d(0,0,0)",
-                  transform: "translate3d(0,0,0)",
                   WebkitBackfaceVisibility: "hidden",
                   backfaceVisibility: "hidden",
                 }}
               >
-                {[...productsParty.slice(0, 6), ...productsParty.slice(0, 6)].map((product, idx) => {
+                {[...partyLoop, ...partyLoop].map((product, idx) => {
                   const productId = String(product.id);
                   const inCart = isProductInCart(productId);
                   const cartQuantity = getProductQuantity(productId);
@@ -1015,6 +823,88 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
           </div>
         </section>
 
+        {/* ========== AVAILABLE PRODUCTS SECTION ========== */}
+        <section className="bg-white py-12 md:py-20 overflow-hidden">
+          <div className="container mx-auto px-4">
+            <ScrollReveal direction="up">
+              <Link href={`/${locale}/available`}>
+                <div className="text-center mb-8 md:mb-12">
+                  <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#69429a] mb-2 md:mb-3">
+                    {t("available")}
+                  </h2>
+                  <div className="w-20 md:w-24 h-0.5 md:h-1 bg-[#aed137] mx-auto rounded-full" />
+                </div>
+              </Link>
+            </ScrollReveal>
+
+            <div
+              className="product-marquee relative overflow-hidden w-full min-w-0 max-w-full"
+            >
+              <motion.div
+                className="product-marquee-track flex gap-4 md:gap-6 will-change-transform"
+                style={{
+                  width: "fit-content",
+                  WebkitBackfaceVisibility: "hidden",
+                  backfaceVisibility: "hidden",
+                }}
+              >
+                {[...availableLoop, ...availableLoop].map((product, idx) => (
+
+                  <Link href={`/${locale}/product/available/${product.id}`}
+                    key={`${product.id}-${idx}`}
+
+                    className="w-[240px] min-w-[240px] max-w-[240px] md:w-[280px] md:min-w-[280px] md:max-w-[280px] lg:w-[320px] lg:min-w-[320px] lg:max-w-[320px] group block flex-shrink-0"
+                  >
+                    <div className="relative rounded-xl md:rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 bg-white border border-gray-100">
+                      <div className="relative w-full aspect-square overflow-hidden">
+                        <img
+                          src={product.image || PLACEHOLDER_IMAGE}
+                          alt={product.name || "Առկա ապրանք"}
+
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                          sizes="(max-width: 768px) 240px, (max-width: 1024px) 280px, 320px"
+                        />
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                        <div className="absolute top-3 left-3">
+                          <span className="inline-flex items-center gap-1 bg-[#aed137] text-white text-xs md:text-sm font-bold px-3 py-1.5 rounded-full shadow-md">
+                            ✓ {t("inStock")}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 md:p-4 text-center bg-white">
+                        <h3 className="font-semibold text-gray-800 text-base md:text-lg group-hover:text-[#69429a] transition-colors line-clamp-2">
+                          {product.name}
+                        </h3>
+
+                        {product.price > 0 && (
+                          <p className="text-sm md:text-base font-bold text-[#69429a] mt-2">
+                            {Number(product.price).toLocaleString()} AMD
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </motion.div>
+            </div>
+
+            <ScrollReveal direction="up" delay={0.3}>
+              <div className="flex justify-center mt-8 md:mt-12">
+                <Link href={`/${locale}/available`}>
+                  <button
+                    className="px-6 md:px-8 py-2.5 md:py-3 rounded-full bg-[#69429a] text-white font-semibold text-base md:text-lg transition-all hover:bg-[#7c4fb3] hover:scale-105 shadow-lg"
+                  >
+                    {t("viewAllProductsLabel")} →
+                  </button>
+                </Link>
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+
         {/* FAQ SECTION */}
         <section className="py-12 md:py-20 bg-gray-50">
           <div className="container mx-auto px-4">
@@ -1086,31 +976,31 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             opacity: isClosing ? 0 : 1,
           }}
         >
-          <div className="px-2 pb-2 sm:px-4 sm:pb-4">
+          <div className="mx-auto max-w-6xl px-3 pb-3 sm:px-5 sm:pb-5">
             <div
-              className={`relative rounded-xl overflow-hidden shadow-2xl bg-gradient-to-r ${currentAd.bgColor}`}
+              className={`relative rounded-[24px] border border-white/20 overflow-hidden shadow-[0_12px_45px_rgba(45,22,72,0.24)] bg-gradient-to-r ${currentAd.bgColor}`}
             >
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   handleCloseAd();
                 }}
-                className="absolute top-1 right-1 md:top-2 md:right-2 z-20 bg-black/50 hover:bg-black/70 rounded-full p-1 md:p-1.5 transition-all hover:scale-110"
+                className="absolute top-2 right-2 z-20 rounded-full bg-black/20 p-2 transition-colors hover:bg-black/40 focus-visible:ring-2 focus-visible:ring-white"
                 aria-label="Close ad"
               >
                 <X className="h-3 w-3 md:h-4 md:w-4 text-white" />
               </button>
-              <div className="flex flex-col sm:flex-row items-center gap-2 p-3 pr-5 md:p-4 md:pr-6">
-                <div className="flex-shrink-0 w-10 h-10 md:w-14 md:h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
-                  <span className="text-xl md:text-3xl">{currentAd.icon}</span>
+              <div className="flex flex-wrap items-center gap-3 p-4 pr-12 sm:flex-nowrap sm:gap-4 sm:p-5 sm:pr-14">
+                <div className="flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm sm:h-20 sm:w-24">
+                  {currentAd.logo ? <img src={currentAd.logo} alt="PetTaxi" width={96} height={80} className="h-full w-full object-contain" /> : <span className="text-3xl">{currentAd.icon}</span>}
                 </div>
-                <div className="flex-1 text-center sm:text-left">
-                  <p className="text-white text-xs md:text-sm lg:text-base font-semibold">{currentAd.title}</p>
-                  <p className="text-white/70 text-xs md:text-sm hidden sm:block">{currentAd.description}</p>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-white text-sm font-bold leading-snug sm:text-base">{currentAd.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-white/85 sm:text-sm">{currentAd.description}</p>
                 </div>
                 <button
-                  onClick={() => window.open(currentAd.ctaLink, "_blank")}
-                  className="bg-white text-[#69429a] px-3 py-1.5 md:px-4 md:py-2 rounded-full text-xs md:text-sm font-semibold whitespace-nowrap hover:bg-gray-100 transition-all hover:scale-105 shadow-md flex-shrink-0"
+                  onClick={() => window.open(currentAd.ctaLink, "_blank", "noopener,noreferrer")}
+                  className="ml-auto rounded-2xl bg-white px-5 py-3 text-sm font-bold whitespace-nowrap text-[#69429a] shadow-sm transition-colors hover:bg-purple-50 focus-visible:ring-2 focus-visible:ring-white shrink-0"
                 >
                   {currentAd.ctaText}
                 </button>
@@ -1121,7 +1011,25 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
       )}
 
       <style>{`
+        .product-marquee-track {
+          --marquee-gap: 16px;
+          animation: product-marquee-scroll 30s linear infinite;
+        }
+        .product-marquee:hover .product-marquee-track,
+        .product-marquee:focus-within .product-marquee-track {
+          animation-play-state: paused;
+        }
+        @media (min-width: 768px) {
+          .product-marquee-track { --marquee-gap: 24px; }
+        }
+        @keyframes product-marquee-scroll {
+          from { transform: translate3d(0, 0, 0); }
+          to { transform: translate3d(calc(-50% - var(--marquee-gap) / 2), 0, 0); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
+          .product-marquee-track { animation: none; }
+          .product-marquee { overflow-x: auto; }
           .animate-float-center,
           .animate-float-left,
           .animate-float-right {

@@ -1,3 +1,4 @@
+import { translateHomepageFaq } from "@/lib/homepage-faq-translations";
 import { bannerLink } from "@/lib/banner-link";
 import { createClient } from "@supabase/supabase-js";
 
@@ -144,7 +145,15 @@ export async function getHomepageData(language: string) {
           if (!data || data.length < 500) break;
         }
 
-        faqs = rows;
+        if (!rows.length && language !== "hy") {
+          const {data, error} = await supabase.from("homepage_content")
+            .select("id,title,answer,icon").eq("kind", "faq").eq("language", "hy")
+            .eq("is_active", true).order("sort_order").order("id");
+          if (error) throw error;
+          faqs = (data ?? []).map(row => translateHomepageFaq(row, language)).filter(row => row !== null);
+        } else {
+          faqs = rows;
+        }
       } catch (error) {
         console.error("Homepage FAQ error:", error);
         faqError = "Հարցերը չհաջողվեց բեռնել։";
