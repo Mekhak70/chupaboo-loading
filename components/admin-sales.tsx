@@ -121,12 +121,6 @@ export function AdminSales() {
     finally{if(version===generation.current)setLoading(false);}
   },[from,to]);
   useEffect(()=>{void load();return()=>{generation.current+=1;};},[load]);
-  useEffect(()=>{
-    const refresh=()=>{if(!busy&&!editing)void load();};
-    window.addEventListener("focus",refresh);
-    const interval=window.setInterval(refresh,30000);
-    return()=>{window.removeEventListener("focus",refresh);window.clearInterval(interval);};
-  },[load,busy,editing]);
   function editOrder(order:FinanceOrder,index?:number){setManualOpen(false);setEditingItem(index);setEditing(order);window.scrollTo({top:0,behavior:"smooth"});}
   async function changeStatus(order:FinanceOrder,status:"sold"|"cancelled"){
     if(lock.current || !confirm(status==="sold"?"Հաստատե՞լ, որ պատվերն իրականում վաճառվել է։ Ստուգիր ապրանքներն ու գները։":"Չեղարկե՞լ պատվերը և հանել վաճառքի հաշվարկից։"))return;

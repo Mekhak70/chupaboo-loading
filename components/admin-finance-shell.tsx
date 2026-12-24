@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { FINANCE_ADMIN_UID } from "@/lib/finance";
 export function AdminFinanceShell({ title, children }: { title: string; children: ReactNode }) {
   const params = useParams(); const router = useRouter();
+  const pathname = usePathname();
   const locale = typeof params.locale === "string" ? params.locale : "hy";
   const base = `/${locale}/admin`;
   const [state, setState] = useState<"loading"|"allowed"|"error">("loading");
@@ -35,7 +36,7 @@ export function AdminFinanceShell({ title, children }: { title: string; children
       <h1 className="my-5 text-3xl font-bold">{title}</h1>
       <nav className="mb-6 flex flex-wrap gap-3" aria-label="Ֆինանսների բաժիններ">
         {[[base,"Ապրանքներ"],[`${base}/expenses`,"Ծախսեր"],[`${base}/sales`,"Վաճառք և արդյունք"],[`${base}/costs`,"Տորթերի ինքնարժեք"]].map(([href,label]) =>
-          <Link key={href} href={href} className="rounded-xl border border-purple-100 bg-white px-5 py-3 font-semibold text-[#69429a]">{label}</Link>)}
+          <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={`rounded-xl border px-5 py-3 font-semibold ${pathname === href ? "border-[#69429a] bg-[#69429a] text-white" : "border-purple-100 bg-white text-[#69429a]"}`}>{label}</Link>)}
       </nav>{children}
     </div>
   </main>;
