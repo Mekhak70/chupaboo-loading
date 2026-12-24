@@ -7,6 +7,7 @@ const cache={};function load(file){file=path.resolve(file);if(cache[file])return
  const priced=priceGiftCart(rows,[{id:'party',price:1,quantity:2,options:{}},{id:'available',price:1,quantity:1,options:{}}]);assert.equal(priced.total,25000);assert.equal(priced.items[0].price,5000);
  assert.throws(()=>priceGiftCart(rows,[{id:'missing',price:1,quantity:1}]));assert.throws(()=>priceGiftCart(rows,[{id:'party',quantity:-1}]));
  const card={id:'test',card_number:'CH-000001',public_token:'a'.repeat(64),status:'inactive',balance:0,pin:'12345678'};
+ const nativeFetch=global.fetch;global.fetch=(url,...args)=>url==='/gift-cards/purple-puppy-print.png'?Promise.resolve(new Response(fs.readFileSync('public/gift-cards/purple-puppy-print.png'))):nativeFetch(url,...args);
  const exports=load('lib/gift-cards/export.ts');
  assert(!exports.csv([card]).includes('12345678'));assert(exports.csv([card],true).includes('12345678'));
  assert(exports.cardUrl(card.public_token).endsWith('/gift-card/'+card.public_token));

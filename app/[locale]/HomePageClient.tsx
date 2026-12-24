@@ -976,7 +976,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             opacity: isClosing ? 0 : 1,
           }}
         >
-          <div className="mx-auto max-w-6xl px-3 pb-3 sm:px-5 sm:pb-5">
+          <div className="mx-auto max-w-6xl px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-5 sm:pb-5">
             <div
               className={`relative rounded-[24px] border border-white/20 overflow-hidden shadow-[0_12px_45px_rgba(45,22,72,0.24)] bg-gradient-to-r ${currentAd.bgColor}`}
             >
@@ -990,17 +990,17 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
               >
                 <X className="h-3 w-3 md:h-4 md:w-4 text-white" />
               </button>
-              <div className="flex flex-wrap items-center gap-3 p-4 pr-12 sm:flex-nowrap sm:gap-4 sm:p-5 sm:pr-14">
-                <div className="flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm sm:h-20 sm:w-24">
+              <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-3 p-3 sm:flex sm:gap-4 sm:p-5 sm:pr-14">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm sm:h-20 sm:w-24 sm:rounded-2xl">
                   {currentAd.logo ? <img src={currentAd.logo} alt="PetTaxi" width={96} height={80} className="h-full w-full object-contain" /> : <span className="text-3xl">{currentAd.icon}</span>}
                 </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <p className="text-white text-sm font-bold leading-snug sm:text-base">{currentAd.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-white/85 sm:text-sm">{currentAd.description}</p>
+                <div className="min-w-0 flex-1 pr-8 text-left sm:pr-0">
+                  <p className="break-words text-white text-sm font-bold leading-snug sm:text-base">{currentAd.title}</p>
+                  <p className="mt-1 text-xs leading-snug text-white/85 sm:text-sm sm:leading-relaxed">{currentAd.description}</p>
                 </div>
                 <button
                   onClick={() => window.open(currentAd.ctaLink, "_blank", "noopener,noreferrer")}
-                  className="ml-auto rounded-2xl bg-white px-5 py-3 text-sm font-bold whitespace-nowrap text-[#69429a] shadow-sm transition-colors hover:bg-purple-50 focus-visible:ring-2 focus-visible:ring-white shrink-0"
+                  className="col-span-2 w-full rounded-xl bg-white px-4 py-2.5 text-sm font-bold whitespace-nowrap text-[#69429a] shadow-sm transition-colors hover:bg-purple-50 focus-visible:ring-2 focus-visible:ring-white sm:ml-auto sm:w-auto sm:shrink-0 sm:rounded-2xl sm:px-5 sm:py-3"
                 >
                   {currentAd.ctaText}
                 </button>
