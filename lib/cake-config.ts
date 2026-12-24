@@ -1,4 +1,4 @@
-import { cakeRecipeAdjustment } from "@/lib/cake-recipe-adjustment";
+import { cakeRecipeAdjustment,fruitSurcharge } from "@/lib/cake-recipe-adjustment";
 import { normalizeLayeredCake,layeredStartingPrice,type LayeredCakeConfig } from "@/lib/layered-cake";
 import { parseIngredientPrices, ingredientTotal, type IngredientPrices } from "@/lib/ingredient-pricing";
 export type CakeCategory = "small" | "midi" | "standart";
@@ -64,13 +64,26 @@ export function calculateCatalogCakePrice(product: CatalogCake, config: CakeConf
   if (product.productKind === "DONUT_BOX") {
     return calculateCatalogDonutBoxPrice(product, Array.from({length:2},()=>config), config.designType);
   }
-  if(product.ingredientPrices)return Math.round((ingredientTotal(product.ingredientPrices,config,product.cream)+designAdjustment(product,config.designType))*100)/100;
-  return Math.round(Math.max(0, product.price + ingredientAdjustment(product,config) + designAdjustment(product,config.designType)) * 100) / 100;
+  const raw = product.ingredientPrices
+    ? ingredientTotal(product.ingredientPrices,config,product.cream)+fruitSurcharge(config,product.category)+designAdjustment(product,config.designType)
+    : Math.max(0,product.price+ingredientAdjustment(product,config)+designAdjustment(product,config.designType));
+  return Math.round((raw+miniPriceAdjustment(product))*100)/100;
+}
+function miniPriceAdjustment(product:CatalogCake):number{
+  return product.productKind==="CAKE"&&product.category==="small"
+    ? Math.max(0,4000-rawCakeStartingPrice(product)):0;
 }
 export function calculateCatalogCakeStartingPrice(product:CatalogCake):number{
+  return rawCakeStartingPrice(product)+miniPriceAdjustment(product);
+}
+function rawCakeStartingPrice(product:CatalogCake):number{
   if(product.productKind==="LAYERED_CAKE"&&product.layeredCake)return layeredStartingPrice(product.layeredCake);
   if(product.productKind === "DONUT_BOX")return product.price*2;
-  if(!product.ingredientPrices)return product.price;
+  if(!product.ingredientPrices){
+    if(product.productKind!=="CAKE"||product.category!=="small")return product.price;
+    const cheapestRecipe: CakeConfiguration={cakeType:"FRUIT",creamType:"DAIRY",selectedAnimal:"",selectedVegetables:["APPLE"],designType:"STANDARD"};
+    return Math.max(0,product.price+ingredientAdjustment(product,cheapestRecipe))+Math.min(...product.designs.map(key=>designAdjustment(product,key)));
+  }
   const produce=["POTATO","CARROT","BROCCOLI","PUMPKIN","PEPPER","ZUCCHINI","CAULIFLOWER","SWEET_POTATO","SPINACH","RICE","WHEAT","OATS","APPLE","BANANA","PEAR","ELDERBERRY","STRAWBERRY","MANGO"] as const;
   const cream=product.cream?Math.min(...(["DAIRY","PLANTBASEDMILK","PLANTBASED"] as const).map(key=>product.ingredientPrices![key])):0;
   const design=Math.min(...product.designs.map(key=>designAdjustment(product,key)));
