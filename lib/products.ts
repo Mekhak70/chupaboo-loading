@@ -9,6 +9,7 @@ export interface Product {
   category: "small" | "standart" | "midi"
 }
 
+
 export interface PartyShop {
   price: number
   id: string
