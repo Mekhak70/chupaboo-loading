@@ -1,4 +1,6 @@
 "use client";
+import {PromoCodeRedeem,type PromoPayment} from "@/components/promo-code-redeem";
+import {promoT} from "@/lib/promo-codes/text";
 import {GiftCardRedeem,type GiftPayment} from "@/components/gift-card-redeem";
 import {giftT} from "@/lib/gift-cards/text";
 import { prepareAdminCakePreviews } from "@/lib/cake-preview-image";
@@ -217,12 +219,16 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const cakePrice = cakeItem?.price || 0;
   const discountPercent = getDiscountPercentForPartyShop(cakePrice);
 
-  const productsTotal = cart.reduce((total, item) => {
+  const baseProductsTotal = cart.reduce((total, item) => {
     const isCake = !!item.options?.cakeType;
     const unitPrice = checkoutUnitPrice(item.price,hasCakeInCart&&!isCake&&item.options?.productKind!=="GIFT_CARD"?discountPercent:0);
 
     return total + unitPrice * (typeof item.quantity === "number" ? item.quantity : 0);
   }, 0);
+
+  const [promoPayment,setPromoPayment]=useState<PromoPayment|null>(null);
+  const appliedPromo=promoPayment?.fingerprint===JSON.stringify(cart)?promoPayment:null;
+  const productsTotal=appliedPromo?appliedPromo.total:baseProductsTotal;
 
   const getDiscountInfo = () => {
     if (!hasCakeInCart || discountPercent === 0) return null;
@@ -637,6 +643,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
       message += `▸ 💳 ${t('paymentMethod') || "Վճարման եղանակ"}: ${paymentMap[tempOrderInfo.paymentMethod] || tempOrderInfo.paymentMethod}\n`;
     }
 
+    if(appliedPromo)message+=`\n${promoT(language)("applied")}: ${appliedPromo.code} −${appliedPromo.percent}% · −${appliedPromo.discount} AMD\n`;
     const totalWithDelivery = productsTotal + (tempOrderInfo.deliveryOption === "delivery" ? tempOrderInfo.deliveryFee : 0);
     message += "\n━━━━━━━━━━━━━━━━━━━━━\n";
     message += `💰 ${t('total') || "ԸՆԴՀԱՆՈՒՐ"}: ${totalWithDelivery} ${t('currency')}\n`;
@@ -698,16 +705,16 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
       );
       const payload=websiteOrderPayload(cartForOrder,tempOrderInfo,discountPercent);
       const useGift=giftAmount>0&&giftPayment;
-      const serialized=JSON.stringify({payload,giftCard:useGift?useGift.identifier:null});
+      const serialized=JSON.stringify({payload,promo:appliedPromo?.code,giftCard:useGift?useGift.identifier:null});
       if(checkoutAttempt.current?.payload!==serialized)checkoutAttempt.current={id:randomId(),payload:serialized};
-      const response=await fetch(useGift?"/api/gift-cards/checkout":"/api/checkout-record",{
+      const response=await fetch(appliedPromo?"/api/promo-codes/checkout":useGift?"/api/gift-cards/checkout":"/api/checkout-record",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({id:checkoutAttempt.current.id,...payload,...(useGift?{identifier:useGift.identifier,pin:useGift.pin,expectedTotal:productsTotal}:{})}),
+        body:JSON.stringify({id:checkoutAttempt.current.id,...payload,...(appliedPromo?{code:appliedPromo.code,expectedTotal:productsTotal}:{}),...(useGift?{identifier:useGift.identifier,pin:useGift.pin,expectedTotal:productsTotal}:{})}),
         signal:AbortSignal.timeout(25000),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || result?.id !== checkoutAttempt.current.id) {
-        setCheckoutError(typeof result?.error === "string" ? (useGift?giftT(language)(result.error):result.error) : t("orderSaveError"));
+        setCheckoutError(typeof result?.error === "string" ? (appliedPromo?promoT(language)(result.error):useGift?giftT(language)(result.error):result.error) : t("orderSaveError"));
         return;
       }
       if(useGift)message+=`\n🎁 ${giftT(language)("covered")}: ${result.giftAmount} AMD · ${useGift.cardNumber}\n${giftT(language)("due")}: ${Math.max(0,productsTotal+(tempOrderInfo.deliveryOption==="delivery"?tempOrderInfo.deliveryFee:0)-result.giftAmount)} AMD\n${giftT(language)("pending")}\n`;
@@ -1217,7 +1224,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           {errors.deliveryTime && <p className="text-red-500 text-sm mt-2">{errors.deliveryTime}</p>}
                         </div>
 
-                        {process.env.NEXT_PUBLIC_GIFT_CARDS_ENABLED==="true"&&<GiftCardRedeem cart={cart} total={productsTotal} language={language} onChange={setGiftPayment}/>}
+                        <PromoCodeRedeem cart={cart} value={appliedPromo} language={language} onChange={setPromoPayment}/>
+                        {process.env.NEXT_PUBLIC_GIFT_CARDS_ENABLED==="true"&&<GiftCardRedeem cart={cart} total={baseProductsTotal} language={language} onChange={setGiftPayment}/>}
 
                         {/* Payment Method */}
                         <div>
@@ -1282,6 +1290,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                   </div>
                 )}
 
+                {appliedPromo&&<p className="text-sm text-green-700">{promoT(language)("applied")}: {appliedPromo.code} · −{appliedPromo.discount} {t("currency")}</p>}
                 <div className="space-y-1">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-600">{t('subtotal')}</span>

@@ -21,7 +21,21 @@ export async function printSvg(card:GiftCard,back:boolean,s:PrintSettings,frontA
  const logo=giftCardLogo.replace('<svg ', '<svg x="46" y="10" width="30" height="7" ');
  // Keep the reference's header, cream code bar and white paw accents;
  // the unique QR and PIN remain printable, rather than being baked into artwork.
- const face=back?`${logo}<text x="61" y="18" font-size="2" fill="#ffe342" font-weight="bold">pet bakery</text><path d="M23 12Q20 9 23 8L27 9H36L40 8Q44 10 41 13Q44 17 40 18L36 17H27L23 18Q20 16 23 12Z" fill="#ffe342"/><text x="32" y="14.5" font-size="3.1" fill="#70158c" font-weight="900">Gift Card</text>${paw(18,20,'#fff6e6',.65)}${paw(82,24,'#fff6e6',.7)}<rect x="30" y="22" width="47" height="6.5" rx="3.25" fill="#fff6e6"/><text x="34" y="26.3" text-anchor="start" font-size="2.5" font-weight="bold" fill="#70158c">Code:</text><text x="58" y="26.3" font-size="2.9" font-weight="bold" fill="#70158c">${esc(card.card_number)}</text><text x="55" y="32.4" font-size="2.1" fill="#fff6e6">Use this card for any Chupaboo products</text><text x="55" y="35.4" font-size="2.1" fill="#fff6e6">on our website.</text><rect x="16" y="27" width="16" height="16" rx="1.1" fill="white"/><image href="${qr}" x="16" y="27" width="16" height="16"/><text x="56" y="40" font-size="2.4" fill="#fff6e6">PIN: ${esc(card.pin||'________')}</text><text x="56" y="43.5" font-size="1.8" fill="#ffe342">www.chupaboo.com</text>`:'';
+ const face=back?`
+  ${logo}
+  <text x="61" y="18" font-size="2.2" fill="#ffe342" font-weight="bold">pet bakery</text>
+  <g transform="translate(22 10) scale(.23 .18)"><path d="${bone}" fill="#ffe342"/></g>
+  <text x="33.5" y="15.7" font-size="3.1" fill="#70158c" font-weight="900">Gift Card</text>
+  <rect x="23" y="20" width="20" height="20" rx="1.5" fill="white"/>
+  <image href="${qr}" x="23" y="20" width="20" height="20"/>
+  <text x="48" y="22" text-anchor="start" font-size="2.1" fill="#fff6e6" font-weight="bold">CARD CODE</text>
+  <rect x="47" y="23.5" width="28" height="5.7" rx="2.85" fill="#fff6e6"/>
+  <text x="61" y="27.3" font-size="2.8" font-weight="bold" fill="#70158c">${esc(card.card_number)}</text>
+  <text x="61" y="32.8" font-size="2" fill="#fff6e6">Use for any Chupaboo products</text>
+  <text x="61" y="35.5" font-size="2" fill="#fff6e6">on our website.</text>
+  <text x="61" y="39.2" font-size="2.4" fill="#fff6e6">PIN: ${esc(card.pin||'________')}</text>
+  ${paw(17,29,'#fff6e6',.55)}${paw(82,23,'#fff6e6',.55)}
+ `:'';
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w+2*b}mm" height="${h+2*b}mm" viewBox="${-b} ${-b} ${w+2*b} ${h+2*b}"><defs><clipPath id="card-outline"><path d="${bone}"/></clipPath><linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8c24a5"/><stop offset=".55" stop-color="#74158e"/><stop offset="1" stop-color="#571079"/></linearGradient></defs><rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="#fff"/><g transform="scale(${w/100} ${h/50})"><path d="${bone}" fill="#74158e" stroke="#74158e" stroke-width="${2*b*100/w}"/><path d="${bone}" fill="url(#purple)"/><g font-family="Arial,sans-serif" text-anchor="middle" transform="translate(50 25) scale(${Math.min(1,(w-2*s.safe)/w)/.92} ${Math.min(1,(h-2*s.safe)/h)/.84}) translate(-50 -25)">${back?face:""}</g>${!back?`<image href="${artwork}" x="0" y="4" width="100" height="42" preserveAspectRatio="none" clip-path="url(#card-outline)"/>`:""}${s.cut?`<path d="${bone}" fill="none" stroke="#ff00ff" stroke-width=".15"/>`:''}</g></svg>`;
 }
 let frontArtworkPromise:Promise<string>|undefined;

@@ -29,7 +29,7 @@ export function priceGiftCart(rows:Record<string,unknown>[],items:Record<string,
   }
   if(row.section==="available"){if(options.designType==="CUSTOM_PHOTO")price+=5000;if(options.creamType==="PLANTBASEDMILK")price+=row.cake_size==="MINI"?1000:2000;}
   if(!Number.isFinite(price)||price<0)throw Error("INVALID_PRICE");
-  return {...item,name:String(row.name),price,quantity:qty,section:row.section};
+  return {...item,id:item.id,name:String(row.name),price,quantity:qty,section:row.section};
  });
  const cakePrice=base.find(item=>item.section==="cake")?.price||0,discount=cakePrice>=20000?15:cakePrice>=15000?10:0;
  const result=base.map(({section,...item})=>({...item,price:checkoutUnitPrice(item.price,section!=="cake"?discount:0)}));
