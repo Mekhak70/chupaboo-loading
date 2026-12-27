@@ -14,16 +14,26 @@ export async function POST(request:NextRequest){try{
  for(const item of data.items){
   if(!item||typeof item!=='object')throw new GiftError('INVALID_REQUEST');
   if(isUuid(item.id)){catalogItems.push(item);continue;}
+  if(item.options?.holidayBox===true){
+   const meat=item.options.selectedAnimal;
+   if(typeof meat!=='string'||item.id!==`holiday-box-${meat}`)throw new GiftError('CATALOG_CHANGED');
+   catalogItems.push({id:item.id,quantity:item.quantity,ingredient:meat,options:{holidayBox:true,selectedAnimal:meat}});
+   continue;
+  }
   const amount=item.options?.amount;
   if(item.options?.productKind!=='GIFT_CARD'||!Number.isSafeInteger(amount)||amount<5000||amount>50000||item.id!==`gift-card-${amount}${item.options.format?"-"+String(item.options.format).toLowerCase():""}`||!Number.isSafeInteger(item.quantity)||item.quantity<1||item.quantity>10000)throw new GiftError('CATALOG_CHANGED');
   if(typeof item.options.recipient!=='string'||item.options.recipient.length>80||typeof item.options.giftMessage!=='string'||item.options.giftMessage.length>500)throw new GiftError('INVALID_REQUEST');
   virtualItems.push({...item,name:'CHUPABOO Gift Card',price:giftCardPurchasePrice(amount,item.options.format)});
  }
- const ids=[...new Set(catalogItems.map(item=>item.id))];
+ const ids=[...new Set(catalogItems.map(item=>item.id).filter(isUuid))];
  const rows=ids.length?await db<Record<string,unknown>[]>(`catalog_products?select=*&id=in.(${ids.join(',')})`):[];
+ // Whole boxes have a fixed recipe price and no catalog UUID.
+ for(const item of catalogItems){
+  if(!isUuid(item.id))rows.push({id:item.id,section:'holiday-box',is_active:true,name:`Ամանորյա սեթ — ${item.ingredient}`,price:0});
+ }
  let priced;try{priced=priceGiftCart(rows,catalogItems);}catch{throw new GiftError('CATALOG_CHANGED');}
  let ci=0,vi=0;
- const repricedItems=data.items.map((item:Record<string,unknown>)=>isUuid(item.id)?priced.items[ci++]:virtualItems[vi++]) as {id:unknown;price:number;quantity:number;[key:string]:unknown}[];
+ const repricedItems=data.items.map((item:Record<string,unknown>)=>(isUuid(item.id)||String(item.id).startsWith("holiday-box-"))?priced.items[ci++]:virtualItems[vi++]) as {id:unknown;price:number;quantity:number;[key:string]:unknown}[];
  const quote=applyPromo(repricedItems,rows,promo);if(quote.discount<=0)throw new GiftError('PROMO_NOT_APPLICABLE');
  if(!data.id)return response({...quote,code,percent:promo.percent,scope:promo.scope});
  if(typeof data.expectedTotal!=='number'||data.expectedTotal!==quote.total)throw new GiftError('PROMO_CHANGED');

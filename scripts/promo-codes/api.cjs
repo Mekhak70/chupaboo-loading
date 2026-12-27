@@ -25,5 +25,18 @@ const req=(data,auth=false,origin='http://localhost:3000')=>new NextRequest('htt
  promo={...promo,expires_at:'2020-01-01'};assert.equal((await checkout.POST(req(data))).status,400);
  promo={...promo,reusable:false,expires_at:null,used_at:null,order_id:null};
  const mixed=await(await checkout.POST(req({...data,items:[...data.items,{id:'gift-card-5000',price:1,quantity:1,options:{productKind:'GIFT_CARD',amount:5000,recipient:'',giftMessage:''}}]}))).json();assert.equal(mixed.total,14000);assert.equal(mixed.discount,1000);
+ const box={id:'holiday-box-BEEF',price:1,quantity:2,options:{holidayBox:true,selectedAnimal:'BEEF'}};
+ assert.equal((await checkout.POST(req({...data,items:[box]}))).status,400);
+ promo={...promo,scope:'all'};
+ const boxes={code:'ՄՈԾԻ',items:[box]};
+ const preview=await (await checkout.POST(req(boxes))).json();
+ assert.equal(preview.total,14400);assert.equal(preview.discount,1600);
+ assert.equal((await checkout.POST(req({...payload,...boxes,expectedTotal:14400}))).status,200);
+ assert.equal(rpcArgs.p_payload.items[0].price,7200);
+ assert.equal((await checkout.POST(req({...boxes,items:[{...box,id:'holiday-box-LAMB'}]}))).status,400);
+ const combined=await (await checkout.POST(req({...boxes,items:[box,...data.items,box]}))).json();
+ assert.deepEqual(combined.items.map(item=>item.price),[7200,4500,7200]);
+ assert.equal(combined.total,37800);
+ console.log('PASS holiday box quote and submission');
  console.log('PASS API auth, origin, server repricing, forged percent/price rejection, stale total, pickup fee, used code, idempotent retry, gift-card exclusion');
 })().catch(e=>{console.error(e);process.exitCode=1;});
