@@ -27,6 +27,7 @@ function orderDate(order: FinanceOrder): string {
 function compareOrders(a: FinanceOrder, b: FinanceOrder) {
   return orderDate(a).localeCompare(orderDate(b)) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 }
+
 function currentMonthEnd() {
   const [year, month] = today().slice(0,7).split("-").map(Number);
   return `${today().slice(0,7)}-${String(new Date(Date.UTC(year,month,0)).getUTCDate()).padStart(2,"0")}`;
