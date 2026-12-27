@@ -1,53 +1,483 @@
-"use client";
-import {useEffect,useState} from "react";
-import {useLanguage} from "@/components/language-provider";
-import {useCart} from "@/components/cart-context";
-import {CartDrawer} from "@/components/CartDrawer";
-import {supabase} from "@/lib/supabase";
-import {holidayBoxPrice,HOLIDAY_MEATS} from "@/lib/holiday-box";
-import {Gift,Plus,Check,X,ShoppingBag} from "lucide-react";
 
-type Kind="tree"|"blinchiks"|"dolma"|"ham"|"skewer";
-type Product={id:string;name:string;price:number;image:string;stock:number;kind:Kind};
-const copy={
- hy:{title:"Հավաքիր ամանորյա բոքսը",intro:"Տոնական համեր՝ քո շան համար։ Ընտրիր տեսակներն ու քանակը։",all:"Բոլորը",tree:"Տոնածառ",blinchiks:"3 հատ բլինչիկ",skewer:"Շամփուրիկ",dolma:"3 հատ տոլմա",ham:"Փոքր խոզի բուդ",box:"Քո բոքսը",empty:"Ընտրիր բոքսի առաջին համը",none:"Այս տեսակի ապրանքներ դեռ չկան։",loading:"Բեռնվում է…",error:"Չհաջողվեց բեռնել ապրանքները։",retry:"Կրկին փորձել",add:"Ավելացնել զամբյուղ",total:"Ընդհանուր",currency:"֏",remove:"Հանել",addOne:"Ավելացնել"},
- en:{title:"Build your holiday box",intro:"Festive treats for your dog. Choose the treats and quantities.",all:"All",tree:"Christmas tree",blinchiks:"3 crepes",skewer:"Skewers",dolma:"3 dog dolmas",ham:"Mini pork ham",box:"Your box",empty:"Choose your first treat",none:"No treats in this category yet.",loading:"Loading…",error:"Unable to load treats.",retry:"Try again",add:"Add to cart",total:"Total",currency:"AMD",remove:"Remove",addOne:"Add"},
- ru:{title:"Собери новогодний бокс",intro:"Праздничные угощения для твоей собаки. Выбери виды и количество.",all:"Все",tree:"Ёлочка",blinchiks:"3 блинчика",skewer:"Шашлычки",dolma:"3 долмы для собак",ham:"Мини свиной окорок",box:"Твой бокс",empty:"Выбери первое угощение",none:"В этой категории пока нет товаров.",loading:"Загрузка…",error:"Не удалось загрузить товары.",retry:"Повторить",add:"В корзину",total:"Итого",currency:"AMD",remove:"Убрать",addOne:"Добавить"},
- pl:{title:"Stwórz świąteczny box",intro:"Świąteczne przysmaki dla psa. Wybierz rodzaje i ilość.",all:"Wszystkie",tree:"Choinka",blinchiks:"3 naleśniki",skewer:"Szaszłyki",dolma:"3 dolmy dla psów",ham:"Mini szynka wieprzowa",box:"Twój box",empty:"Wybierz pierwszy przysmak",none:"Brak przysmaków w tej kategorii.",loading:"Ładowanie…",error:"Nie udało się załadować produktów.",retry:"Spróbuj ponownie",add:"Dodaj do koszyka",total:"Razem",currency:"AMD",remove:"Usuń",addOne:"Dodaj"}
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/language-provider";
+import { useCart } from "@/components/cart-context";
+import { CartDrawer } from "@/components/CartDrawer";
+import { supabase } from "@/lib/supabase";
+import {
+  holidayBoxPrice,
+  HOLIDAY_MEATS,
+} from "@/lib/holiday-box";
+import { Gift, ShoppingBag } from "lucide-react";
+import holidaybox from "@/public/holiday-box.png";
+
+type Kind = "tree" | "blinchiks" | "dolma" | "ham";
+
+type Product = {
+  id: string;
+  name: string;
+  image: string;
+  stock: number;
+  kind: Kind;
 };
-function classifyKind(ingredients:string|null,name:string):Kind|null{
- const kind=ingredients?.startsWith("holiday-box:")?ingredients.slice(12):null;
- if(kind==="tree"||kind==="blinchiks"||kind==="skewer"||kind==="dolma"||kind==="ham")return kind;
- if(/տոնածառ|christmas tree|ёлоч|choinka/i.test(name))return "tree";
- if(/բլինչ|crepe|blinch|блин|naleś/i.test(name))return "blinchiks";
- if(/տոլմ|dolma|tolma|долм/i.test(name))return "dolma";
- if(/շամփ|շամպ|skewer|shamp|шашл|szasz/i.test(name))return "skewer";
- if(/խոզ|բուդ|բութ|pork|ham\b|окорок|свин|szynk/i.test(name))return "ham";
- return null;
+
+const BOX_KINDS: Kind[] = [
+  "blinchiks",
+  "tree",
+  "dolma",
+  "ham",
+];
+
+const copy = {
+  hy: {
+    title: "Ամանորյա սեթ",
+    intro: "Տոնական հյուրասիրություններ քո շան համար։",
+    composition: "Բոքսի բաղադրությունը",
+    tree: "Տոնածառ",
+    blinchiks: "3 հատ բլինչիկ",
+    dolma: "3 հատ տոլմա",
+    ham: "Փոքր խոզի բուդ",
+    meat: "Ընտրիր մսի տեսակը",
+    box: "Ամանորյա սեթ",
+    total: "Ընդհանուր արժեքը",
+    add: "Ավելացնել զամբյուղ",
+    loading: "Բեռնվում է…",
+    error: "Չհաջողվեց բեռնել ապրանքները։",
+    retry: "Կրկին փորձել",
+    unavailable: "Ժամանակավորապես առկա չէ",
+    included: "4 տեսակի հյուրասիրություն",
+    currency: "֏",
+    meats: ["Հավ", "Տավար", "Գառ", "Հնդկահավ", "Սաղմոն"],
+  },
+  en: {
+    title: "New Year Party Box",
+    intro: "Festive treats for your dog.",
+    composition: "What's inside",
+    tree: "Christmas tree",
+    blinchiks: "3 crepes",
+    dolma: "3 dog dolmas",
+    ham: "Mini pork ham",
+    meat: "Choose the meat",
+    box: "New Year Party Box",
+    total: "Total price",
+    add: "Add to cart",
+    loading: "Loading…",
+    error: "Unable to load products.",
+    retry: "Try again",
+    unavailable: "Temporarily unavailable",
+    included: "4 festive treats",
+    currency: "AMD",
+    meats: ["Chicken", "Beef", "Lamb", "Turkey", "Salmon"],
+  },
+  ru: {
+    title: "Новогодний бокс",
+    intro: "Праздничные угощения для вашей собаки.",
+    composition: "Состав бокса",
+    tree: "Ёлочка",
+    blinchiks: "3 блинчика",
+    dolma: "3 долмы",
+    ham: "Мини свиной окорок",
+    meat: "Выберите вид мяса",
+    box: "Новогодний бокс",
+    total: "Общая стоимость",
+    add: "Добавить в корзину",
+    loading: "Загрузка…",
+    error: "Не удалось загрузить товары.",
+    retry: "Повторить",
+    unavailable: "Временно нет в наличии",
+    included: "4 вида угощений",
+    currency: "AMD",
+    meats: ["Курица", "Говядина", "Баранина", "Индейка", "Лосось"],
+  },
+  pl: {
+    title: "Świąteczny box",
+    intro: "Świąteczne przysmaki dla Twojego psa.",
+    composition: "Zawartość boxu",
+    tree: "Choinka",
+    blinchiks: "3 naleśniki",
+    dolma: "3 dolmy",
+    ham: "Mini szynka wieprzowa",
+    meat: "Wybierz rodzaj mięsa",
+    box: "Świąteczny box",
+    total: "Cena całkowita",
+    add: "Dodaj do koszyka",
+    loading: "Ładowanie…",
+    error: "Nie udało się załadować produktów.",
+    retry: "Spróbuj ponownie",
+    unavailable: "Chwilowo niedostępny",
+    included: "4 rodzaje przysmaków",
+    currency: "AMD",
+    meats: ["Kurczak", "Wołowina", "Jagnięcina", "Indyk", "Łosoś"],
+  },
+};
+
+const icons: Record<Kind, string> = {
+  tree: "🎄",
+  blinchiks: "🥞",
+  dolma: "🥬",
+  ham: "🍖",
+};
+
+function classifyKind(
+  ingredients: string | null,
+  name: string
+): Kind | null {
+  const prefix = "holiday-box:";
+
+  const kind = ingredients?.startsWith(prefix)
+    ? ingredients.slice(prefix.length)
+    : null;
+
+  if (
+    kind === "tree" ||
+    kind === "blinchiks" ||
+    kind === "dolma" ||
+    kind === "ham"
+  ) {
+    return kind;
+  }
+
+  if (/տոնածառ|christmas tree|ёлоч|choinka/i.test(name))
+    return "tree";
+
+  if (/բլինչ|crepe|blinch|блин|naleś/i.test(name))
+    return "blinchiks";
+
+  if (/տոլմ|dolma|tolma|долм/i.test(name))
+    return "dolma";
+
+  if (/խոզ|բուդ|բութ|pork|ham\b|окорок|свин|szynk/i.test(name))
+    return "ham";
+
+  return null;
 }
-const icons={tree:"🎄",blinchiks:"🥞",skewer:"🍢",dolma:"🥬",ham:"🍖"};
-export default function HolidayBox(){
- const {language}=useLanguage(),t=copy[language];const {addToCart,orderInfo}=useCart();
- const [meat,setMeat]=useState("CHICKEN");
- const [products,setProducts]=useState<Product[]>([]),[selected,setSelected]=useState<Record<string,number>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0),[open,setOpen]=useState(false);
- useEffect(()=>{const controller=new AbortController();async function load(){setLoading(true);setError(false);try{
-  const list:Product[]=[];
-  for(let offset=0;;offset+=500){const {data,error}=await supabase.from("catalog_products").select("id,name,price,image_path,stock_quantity,ingredients").eq("section","available").eq("is_active",true).order("sort_order").order("id").range(offset,offset+499).abortSignal(controller.signal);if(error)throw error;
-   for(const row of data??[]){const kind=classifyKind(row.ingredients, row.name);if(!kind)continue;const price=Number(row.price),stock=Number(row.stock_quantity);if(!Number.isFinite(price)||price<0||!Number.isFinite(stock)||stock<1)continue;const path=String(row.image_path||"");list.push({id:row.id,name:row.name,price,stock,kind,image:path?/^https?:\/\//.test(path)?path:supabase.storage.from("catalog-images").getPublicUrl(path).data.publicUrl:""});}
-   if(!data||data.length<500)break;
-  }if(!controller.signal.aborted)setProducts(list);
- }catch{if(!controller.signal.aborted)setError(true);}finally{if(!controller.signal.aborted)setLoading(false);}}
- void load();return()=>controller.abort();},[retry]);
- const chosen=products.flatMap(p=>Array.from({length:selected[p.id]||0},()=>p)),count=chosen.length,total=holidayBoxPrice(meat);
- const labels={hy:{intro:"Ընտրիր 4 հյուրասիրություն",auto:"Լրացնել իմ փոխարեն",meat:"Մսի տեսակը",ready:"Բոքսը պատրաստ է 🎁",more:"Ընտրիր ևս",unit:"հյուրասիրություն"},en:{intro:"Choose 4 treats",auto:"Fill my box",meat:"Choose the meat",ready:"Your box is ready 🎁",more:"Choose",unit:"more treats"},ru:{intro:"Выбери 4 угощения",auto:"Заполнить за меня",meat:"Выбери мясо",ready:"Бокс готов 🎁",more:"Выбери ещё",unit:"угощения"},pl:{intro:"Wybierz 4 przysmaki",auto:"Uzupełnij za mnie",meat:"Wybierz mięso",ready:"Box gotowy 🎁",more:"Wybierz jeszcze",unit:"przysmaki"}}[language];
- const meatLabels={hy:["Հավ","Տավար","Գառ","Հնդկահավ","Սաղմոն"],en:["Chicken","Beef","Lamb","Turkey","Salmon"],ru:["Курица","Говядина","Баранина","Индейка","Лосось"],pl:["Kurczak","Wołowina","Jagnięcina","Indyk","Łosoś"]}[language];
- function change(p:Product,delta:number){setSelected(old=>{const used=Object.values(old).reduce((a,b)=>a+b,0);return {...old,[p.id]:Math.max(0,Math.min(p.stock,(old[p.id]||0)+(delta>0&&used>=4?0:delta)))};});}
- function fill(){setSelected(old=>{const next={...old};let n=Object.values(next).reduce((a,b)=>a+b,0);while(n<4){let added=false;for(const p of products){if(n>=4)break;if((next[p.id]||0)<p.stock){next[p.id]=(next[p.id]||0)+1;n++;added=true;}}if(!added)break;}return next;});}
- const money=(n:number)=>`${new Intl.NumberFormat(language).format(n)} ${t.currency}`;
- function add(){if(count!==4)return;for(const p of products.filter(p=>selected[p.id]))addToCart({id:p.id,name:p.name,image:p.image,price:total/4,quantity:selected[p.id],ingredient:meat,options:{holidayBox:true,selectedAnimal:meat}});setSelected({});setOpen(true);}
- return <main className="min-h-[70vh] bg-[#faf8f5] px-4 py-6 pb-80 text-[#69429a] sm:pb-16"><div className="mx-auto max-w-6xl"><header className="mb-6"><Gift className="mb-3" size={28}/><h1 className="text-2xl font-extrabold md:text-4xl">{labels.intro}</h1><p className="mt-2 text-sm text-[#867395]">{t.title}</p></header><div className="grid items-start gap-6 xl:grid-cols-[1fr_320px]"><section>
- <div className="mb-5 rounded-3xl bg-white p-4"><h2 className="mb-3 font-bold">{labels.meat}</h2><div className="flex flex-wrap gap-2">{HOLIDAY_MEATS.map((key,i)=><button key={key} aria-pressed={meat===key} onClick={()=>setMeat(key)} className={`rounded-2xl border-2 px-3 py-2 text-sm font-bold ${meat===key?"border-[#69429a] bg-purple-50":"border-purple-100"}`}>{meatLabels[i]}<span className="mt-1 block text-xs font-normal">{money(holidayBoxPrice(key))}</span></button>)}</div></div>
- <button onClick={fill} disabled={loading||error||!products.length||count===4} className="mb-4 w-full rounded-2xl border-2 border-[#69429a] py-3 font-bold disabled:opacity-40">✨ {labels.auto}</button>
- {loading?<p role="status">{t.loading}</p>:error?<div role="alert">{t.error}<button className="ml-3 underline" onClick={()=>setRetry(n=>n+1)}>{t.retry}</button></div>:<div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3">{products.map(p=><button key={p.id} onClick={()=>change(p,selected[p.id]?-selected[p.id]:1)} aria-pressed={!!selected[p.id]} className={`relative overflow-hidden rounded-[22px] border-2 bg-white p-2 text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-md ${selected[p.id]?"border-[#69429a]":"border-transparent"}`}><div className="overflow-hidden rounded-2xl bg-[#eef0e4]">{p.image?<img src={p.image} alt={p.name} className="aspect-square w-full object-contain p-3 sm:p-2"/>:<div className="flex aspect-square items-center justify-center text-6xl">{icons[p.kind]}</div>}</div><span className={`absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full ${selected[p.id]?"bg-[#69429a] text-white":"bg-white"}`}>{selected[p.id]?<Check size={19}/>:<Plus size={19}/>}</span><h2 className="px-1 pb-2 pt-3 text-sm font-bold leading-5 break-words">{p.name}</h2></button>)}{!products.length&&<p className="col-span-2 p-6 text-center">{t.none}</p>}</div>}
- </section><aside className="fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] border border-purple-100 bg-white p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_#39225818] sm:static sm:rounded-3xl sm:p-5 xl:sticky xl:top-24"><div className="flex justify-between font-extrabold"><h2>{count===4?labels.ready:t.box}</h2><span>{count}/4</span></div><div className="mt-2 flex items-center justify-between"><span className="text-sm text-[#867395]">{t.total} (4)</span><strong className="text-2xl">{money(total)}</strong></div><div className="my-3 grid grid-cols-4 gap-2">{Array.from({length:4},(_,i)=>{const p=chosen[i];return <div key={i} className={`relative flex aspect-square min-w-0 items-center justify-center rounded-2xl border-2 ${p?"border-purple-100 bg-purple-50":"border-dashed border-[#ab95c1]"}`}>{p?<>{p.image?<img src={p.image} alt={p.name} className="h-full w-full rounded-xl object-contain p-1"/>:<span>{icons[p.kind]}</span>}<button aria-label={`${t.remove}: ${p.name}`} onClick={()=>change(p,-1)} className="absolute -right-1 -top-1 rounded-full bg-[#42225f] p-1 text-white"><X size={14}/></button></>:<span className="text-2xl text-[#ab95c1]">{i+1}</span>}</div>})}</div><button disabled={count!==4||loading||error} onClick={add} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#69429a] px-3 py-4 font-bold text-white disabled:bg-[#e6dfed] disabled:text-[#75697f]">{count===4?<><ShoppingBag size={19}/>{t.add}</>:`${labels.more} ${4-count} ${labels.unit}`}</button></aside></div></div><CartDrawer isOpen={open} onClose={()=>setOpen(false)} orderInfo={orderInfo}/></main>;
+
+export default function HolidayBox() {
+  const { language } = useLanguage();
+  const { addToCart, orderInfo } = useCart();
+
+  const t = copy[language];
+
+  const [meat, setMeat] = useState("CHICKEN");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      setLoading(true);
+      setError(false);
+
+      try {
+        const list: Product[] = [];
+
+        for (let offset = 0; ; offset += 500) {
+          const { data, error } = await supabase
+            .from("catalog_products")
+            .select(
+              "id,name,image_path,stock_quantity,ingredients"
+            )
+            .eq("section", "available")
+            .eq("is_active", true)
+            .order("sort_order")
+            .order("id")
+            .range(offset, offset + 499)
+            .abortSignal(controller.signal);
+
+          if (error) throw error;
+
+          for (const row of data ?? []) {
+            const kind = classifyKind(
+              row.ingredients,
+              row.name
+            );
+
+            if (!kind) continue;
+
+            const stock = Number(row.stock_quantity);
+
+            if (!Number.isFinite(stock) || stock < 1)
+              continue;
+
+            const path = String(row.image_path || "");
+
+            const image = path
+              ? /^https?:\/\//.test(path)
+                ? path
+                : supabase.storage
+                    .from("catalog-images")
+                    .getPublicUrl(path).data.publicUrl
+              : "";
+
+            list.push({
+              id: row.id,
+              name: row.name,
+              image,
+              stock,
+              kind,
+            });
+          }
+
+          if (!data || data.length < 500) break;
+        }
+
+        if (!controller.signal.aborted) {
+          setProducts(list);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setError(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => controller.abort();
+  }, [retry]);
+
+  // Բոքսի ֆիքսված բաղադրությունը
+  const boxProducts = BOX_KINDS.map((kind) =>
+    products.find((product) => product.kind === kind)
+  ).filter((product): product is Product => !!product);
+
+  const isAvailable =
+    boxProducts.length === BOX_KINDS.length &&
+    !loading &&
+    !error;
+
+  // Գինը փոխվում է ըստ ընտրված մսի տեսակի
+  const total = holidayBoxPrice(meat);
+
+  const selectedMeatLabel =
+    t.meats[HOLIDAY_MEATS.findIndex((key) => key === meat)];
+
+  const money = (value: number) =>
+    `${new Intl.NumberFormat(language).format(value)} ${t.currency}`;
+
+  function add() {
+    if (!isAvailable) return;
+
+    addToCart({
+      id: `holiday-box-${meat}`,
+      name: `${t.box} — ${selectedMeatLabel}`,
+      image: holidaybox.src,
+      price: total,
+      quantity: 1,
+      ingredient: meat,
+      options: {
+        holidayBox: true,
+        selectedAnimal: meat,
+      },
+    });
+
+    setOpen(true);
+  }
+
+  
+  return (
+    <main className="relative min-h-[calc(100svh-64px)] overflow-hidden bg-gradient-to-br from-[#7950a5] via-[#69429a] to-[#57317e]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#a447ce55,transparent_55%),radial-gradient(ellipse_at_bottom_right,#ffe50015,transparent_45%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 32 }, (_, i) => (
+          <span key={i} className="absolute text-white/10" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 23) % 100}%`, fontSize: 16 + (i % 4) * 9 }}>✦</span>
+        ))}
+      </div>
+      <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:flex lg:min-h-[calc(100svh-64px)] lg:flex-col lg:justify-center lg:py-4">
+        <header className="mb-4 text-center lg:mb-3">
+          
+          <h1 className="text-4xl font-black leading-tight tracking-tight text-[#ffe500] sm:text-4xl lg:text-3xl">{t.title}</h1>
+          
+          <div className="mb-1 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#ffe500]">
+            <Gift size={17} /> CHUPABOO · {t.included}
+          </div>
+          <p className="mt-1 text-xs text-white/85 sm:text-sm">{t.intro}</p>
+        </header>
+        <div className="grid items-stretch gap-4 lg:grid-cols-2 lg:gap-5 lg:mx-auto lg:w-full lg:max-w-[960px]">
+          <section className="mx-auto flex w-full min-w-0 max-w-[480px] lg:max-w-none">
+            <figure className="flex w-full flex-col overflow-hidden rounded-[28px] bg-[#69429a] p-2 shadow-2xl sm:p-2">
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] lg:min-h-[240px]">
+              <img src={holidaybox.src} alt={t.title} width={holidaybox.width} height={holidaybox.height} className="block h-auto w-full rounded-[20px] lg:absolute lg:inset-0 lg:h-full lg:object-contain" />
+              </div>
+              <figcaption className="px-3 py-2 text-center text-xs font-bold text-white sm:text-sm">CHUPABOO · New Year Party Box</figcaption>
+            </figure>
+          </section>
+          <section className="flex min-w-0 flex-col rounded-[28px] bg-white p-4 text-[#69429a] shadow-2xl sm:p-4">
+
+          {/* Price and meat selection */}
+          <div className="rounded-[20px] bg-[#f5f0f8] p-3">
+  
+            <h2 className="mb-2 text-sm font-extrabold">
+              {t.meat}
+            </h2>
+  
+            <div className="mb-2 text-2xl font-black tabular-nums">
+              {money(total)}
+            </div>
+  
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+  
+              {HOLIDAY_MEATS.map((key, index) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={meat === key}
+                  onClick={() => setMeat(key)}
+                  className={`rounded-2xl border px-2 py-1.5 text-sm font-bold transition-all duration-200 ${
+                    meat === key
+                      ? "border-[#69429a] bg-[#69429a] text-white shadow-md"
+                      : "border-purple-100 bg-white text-[#69429a] hover:border-[#69429a]"
+                  }`}
+                >
+                  {t.meats[index]}
+  
+                  <span className="mt-1 block text-xs font-medium opacity-80">
+                    {money(holidayBoxPrice(key))}
+                  </span>
+                </button>
+              ))}
+  
+            </div>
+          </div>
+  
+          {/* Box composition */}
+          <div className="mt-3">
+            <h2 className="mb-2 text-lg font-extrabold">
+              {t.composition}
+            </h2>
+  
+            {loading ? (
+              <p role="status" className="py-6 text-center">
+                {t.loading}
+              </p>
+            ) : error ? (
+              <div role="alert" className="rounded-2xl bg-purple-50 p-4">
+                <p>{t.error}</p>
+  
+                <button
+                  type="button"
+                  onClick={() => setRetry((n) => n + 1)}
+                  className="mt-2 font-bold underline"
+                >
+                  {t.retry}
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+  
+                {BOX_KINDS.map((kind) => {
+                  const product = boxProducts.find(
+                    (item) => item.kind === kind
+                  );
+  
+                  return (
+                    <article
+                      key={kind}
+                      className="flex items-center gap-3 rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-2 sm:p-2"
+                    >
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f2edf6] sm:h-9 sm:w-9">
+  
+                        {product?.image ? (
+                          <img
+                            src={product.image}
+                            alt={t[kind]}
+                            className="h-full w-full object-contain p-1"
+                          />
+                        ) : (
+                          <span className="text-3xl">
+                            {icons[kind]}
+                          </span>
+                        )}
+  
+                      </div>
+  
+                      <div>
+                        <h3 className="text-xs font-extrabold leading-tight sm:text-sm">
+                          {t[kind]}
+                        </h3>
+  
+                        {!product && (
+                          <p className="mt-1 text-[10px] text-red-500">
+                            {t.unavailable}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+  
+              </div>
+            )}
+          </div>
+  
+          {/* Order summary */}
+          <div className="hidden min-h-3 flex-1 lg:block" />
+          <div className="mt-3 rounded-[20px] border border-[#69429a]/15 bg-[#f5f0f8] p-3 lg:mt-auto">
+  
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#69429a] text-white">
+                <Gift size={24} />
+              </div>
+  
+              <div>
+                <h3 className="font-extrabold">
+                  {t.box}
+                </h3>
+  
+                <p className="mt-1 text-xs text-[#69429a]/70">
+                  {t.included} · {selectedMeatLabel}
+                </p>
+              </div>
+            </div>
+  
+            <div className="my-2 border-t border-[#69429a]/10" />
+  
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium">
+                {t.total}
+              </span>
+  
+              <strong className="text-2xl font-black tabular-nums">
+                {money(total)}
+              </strong>
+            </div>
+  
+            <button
+              type="button"
+              disabled={!isAvailable}
+              onClick={add}
+              className="mt-2 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#69429a] px-4 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#57317e] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ShoppingBag size={21} />
+  
+              {loading
+                ? t.loading
+                : !isAvailable
+                  ? t.unavailable
+                  : t.add}
+            </button>
+  
+          </div>
+        </section>
+        </div>
+      </div>
+  
+      <CartDrawer
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        orderInfo={orderInfo}
+      />
+    </main>
+  );
+  
 }

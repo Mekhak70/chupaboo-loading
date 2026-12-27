@@ -13,17 +13,6 @@ import { useCart } from "@/components/cart-context";
 import { CartDrawer } from "@/components/CartDrawer";
 import { motion, useInView, useAnimation } from "framer-motion";
 
-// Desktop images
-import homepageDesktop from "@/public/fon.png";
-import main1Desktop from "@/public/main1.png";
-import main2Desktop from "@/public/main2.png";
-import main3Desktop from "@/public/main3.png";
-
-// Mobile images
-import homepageMobile from "@/public/fon-mobile.png";
-import main1Mobile from "@/public/main-mobile1.png";
-import main2Mobile from "@/public/main-mobile2.png";
-import main3Mobile from "@/public/main-mobile3.png";
 const faqIcons = { HelpCircle, Heart, Truck, Shield, CakeSlice, PawPrint, CreditCard, Clock };
 
 type Filter = "all" | "meat" | "vegetable" | "fruit" | "small" | "standart";
@@ -46,38 +35,7 @@ interface Ad {
   bgColor: string;
 }
 
-// Check if device is mobile
-const isMobileDevice = (): boolean => {
-  if (typeof window === "undefined") return false;
-  return window.innerWidth < 768;
-};
-
-// Hero slides with responsive images
-const getHeroSlides = () => [
-  {
-    id: 1,
-    showFloatingImages: true,
-    imageDesktop: homepageDesktop,
-    imageMobile: homepageMobile,
-    title: "",
-    subtitle: "",
-    ctaText: "",
-    ctaLink: "",
-    bgColor: "",
-  },
-];
-
 const PLACEHOLDER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='200' y='200' font-family='Arial' font-size='16' fill='%239ca3af' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E";
-
-// Get responsive floating images
-const getFloatingImages = () => ({
-  centerDesktop: main2Desktop,
-  centerMobile: main2Mobile,
-  leftDesktop: main1Desktop,
-  leftMobile: main1Mobile,
-  rightDesktop: main3Desktop,
-  rightMobile: main3Mobile,
-});
 
 // Scroll-triggered animation wrapper component
 const ScrollReveal = ({ children, delay = 0, direction = "up", className = "" }: { children: React.ReactNode; delay?: number; direction?: "up" | "down" | "left" | "right"; className?: string }) => {
@@ -208,7 +166,6 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [type, setType] = useState<string>("");
   const [creamType, setCreamType] = useState<string>("");
-  const [isMobile, setIsMobile] = useState(false);
   const productsParty = initialData.productsParty;
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [currentImage, setCurrentImage] = useState<Record<string, number>>({});
@@ -239,25 +196,12 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
   const { addToCart, getItemCount, cart, orderInfo } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Detect mobile on mount and resize
+  // Hero banners are supplied exclusively by the admin-backed data loader.
+  const heroSlides = initialData.slides ?? [];
+
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(isMobileDevice());
-    };
-
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  // Get responsive hero slides
-  const heroSlides = useMemo(() => [
-    ...(initialData.slides ?? []).map(slide=>({...slide,showFloatingImages:false,
-      subtitle:"",ctaText:"",bgColor:""})),
-    ...getHeroSlides(),
-  ], [initialData.slides]);
-  const floatingImages = useMemo(() => getFloatingImages(), []);
+    setCurrentSlide((prev) => heroSlides.length ? Math.min(prev, heroSlides.length - 1) : 0);
+  }, [heroSlides.length]);
 
   // ADS
   const ads: Ad[] = useMemo(
@@ -414,11 +358,11 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
 
   // HERO SLIDER LOGIC
   const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    setCurrentSlide((prev) => heroSlides.length ? (prev + 1) % heroSlides.length : 0);
   }, [heroSlides.length]);
 
   const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+    setCurrentSlide((prev) => heroSlides.length ? (prev - 1 + heroSlides.length) % heroSlides.length : 0);
   }, [heroSlides.length]);
 
   useEffect(() => {
@@ -482,7 +426,21 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
 
   return (
     <>
-      <div className="flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
+      <div className="chupaboo-home relative isolate flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute -left-40 top-[15%] h-[500px] w-[500px] rounded-full bg-[#b68ae8]/20 blur-[120px]" />
+          <div className="absolute -right-40 top-[40%] h-[500px] w-[500px] rounded-full bg-[#ffe500]/15 blur-[120px]" />
+          <div className="absolute -left-40 top-[70%] h-[500px] w-[500px] rounded-full bg-[#b68ae8]/20 blur-[120px]" />
+          {Array.from({ length: 84 }).map((_, i) => (
+            <PawPrint key={i} className="absolute text-[#69429a]/[0.14]" style={{
+              top: `${2 + Math.floor(i / 7) * 8 + (i % 3) * 0.8}%`,
+              left: `${2 + (i % 7) * 15 + (Math.floor(i / 7) % 2) * 3}%`,
+              width: 30 + (i % 4) * 10,
+              height: 30 + (i % 4) * 10,
+              transform: `rotate(${i % 2 === 0 ? -25 : 25}deg)`,
+            }} />
+          ))}
+        </div>
         {/* Floating Cart Button */}
         {getItemCount() > 0 && (
           <button
@@ -503,13 +461,14 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} orderInfo={orderInfo} />
 
         {/* ========== HERO SLIDER ========== */}
+        {heroSlides.length > 0 && (
         <ScrollReveal direction="up" delay={0}>
           <section
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
             className="relative overflow-hidden"
           >
-            <div className="relative w-full h-[280px] sm:h-[380px] md:h-[420px] lg:h-[480px]">
+            <div className="hero-blend relative w-full h-[280px] sm:h-[380px] md:h-[420px] lg:h-[480px]">
               {heroSlides.map((slide, idx) => (
                 <div
                   key={slide.id}
@@ -517,7 +476,6 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
                     }`}
                 >
                   {slide.ctaLink&&<a href={slide.ctaLink} aria-label={slide.title||"Chupaboo"} tabIndex={idx===currentSlide?0:-1} className={`absolute inset-0 z-30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#aed137] ${idx===currentSlide?"":"pointer-events-none"}`}/>}
-                  {/* Desktop and mobile banner images; switch at 768px. */}
                   <Image
                     src={slide.imageDesktop}
                     alt={slide.title || "Chupaboo banner"}
@@ -537,71 +495,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
                     quality={90}
                   />
 
-                  {/* Floating Images - with CSS animations */}
-                  {slide.showFloatingImages && (
-                  <div className="absolute inset-0 z-20 pointer-events-none">
-                    {/* Կենտրոնական նկար */}
-                    <div
-                      className="absolute animate-float-center"
-                      style={{
-                        top: isMobile ? "35%" : "50%",
-                        left: isMobile ? "60%" : "50%",
-                        transform: "translate(-50%, -50%)",
-                        width: isMobile ? "min(150px, 35vw)" : "min(260px, 24vw)",
-                        height: isMobile ? "min(150px, 35vw)" : "min(268px, 25vw)",
-                      }}
-                    >
-                      <Image
-                        src={isMobile ? floatingImages.centerMobile : floatingImages.centerDesktop}
-                        alt="floating center image"
-                        width={367}
-                        height={379}
-                        className="w-full h-full object-contain drop-shadow-2xl"
-                        priority
-                      />
-                    </div>
 
-                    {/* Ձախ կողմի նկար - hidden on mobile */}
-                    <div
-                      className={`absolute animate-float-left `}
-                      style={{
-                        top: isMobile ? "57%" : "50%",
-                        left: isMobile ? "65%" : "67%",
-                        width: isMobile ? "min(150px, 35vw)" : "min(300px, 30vw)",
-                        height: isMobile ? "min(150px, 35vw)" : "min(300px, 30vw)",
-                      }}
-                    >
-                      <Image
-                        src={isMobile ? floatingImages.leftMobile : floatingImages.leftDesktop}
-                        alt="floating left image"
-                        width={401}
-                        height={402}
-                        className="w-full h-full object-contain drop-shadow-2xl"
-                        priority
-                      />
-                    </div>
-
-                    {/* Աջ կողմի նկար - hidden on mobile */}
-                    <div
-                      className={`absolute animate-float-right `}
-                      style={{
-                        top: isMobile ? "78%" : "55%",
-                        left: isMobile ? "39%" : "33%",
-                        width: isMobile ? "min(110px, 35vw)" : "min(290px, 29vw)",
-                        height: isMobile ? "min(110px, 35vw)" : "min(285px, 28vw)",
-                      }}
-                    >
-                      <Image
-                        src={isMobile ? floatingImages.rightMobile : floatingImages.rightDesktop}
-                        alt="floating right image"
-                        width={407}
-                        height={399}
-                        className="w-full h-full object-contain drop-shadow-2xl"
-                        priority
-                      />
-                    </div>
-                  </div>
-                  )}
                 </div>
               ))}
             </div>
@@ -623,12 +517,13 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
             </>}
           </section>
         </ScrollReveal>
+        )}
 
 
 
         {catalogError && <p role="alert">{catalogError}</p>}
         {/* PRODUCTS SECTION */}
-        <section className="bg-gray-50 py-8 md:py-12 overflow-hidden">
+        <section className="bg-transparent py-8 md:py-12 overflow-hidden">
           <div className="container mx-auto px-4">
             <ScrollReveal direction="up">
               <Link href={`/${locale}/cakes`}>
@@ -722,7 +617,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         </ScrollReveal>
 
         {/* PARTY SHOP SECTION */}
-        <section className="bg-gray-50 py-12 md:py-20 overflow-hidden">
+        <section className="bg-transparent py-12 md:py-20 overflow-hidden">
           <div className="container mx-auto px-4">
             <ScrollReveal direction="up">
               <Link href={`/${locale}/partyshop`}>
@@ -824,7 +719,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         </section>
 
         {/* ========== AVAILABLE PRODUCTS SECTION ========== */}
-        <section className="bg-white py-12 md:py-20 overflow-hidden">
+        <section className="bg-transparent py-12 md:py-20 overflow-hidden">
           <div className="container mx-auto px-4">
             <ScrollReveal direction="up">
               <Link href={`/${locale}/available`}>
@@ -906,7 +801,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         </section>
 
         {/* FAQ SECTION */}
-        <section className="py-12 md:py-20 bg-gray-50">
+        <section className="py-12 md:py-20 bg-transparent">
           <div className="container mx-auto px-4">
             <ScrollReveal direction="up">
               <div className="text-center mb-8 md:mb-12">
@@ -947,7 +842,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         </section>
 
         {/* FEATURES SECTION */}
-        <section className="bg-white py-12 md:py-20">
+        <section className="bg-transparent py-12 md:py-20">
           <div className="container mx-auto px-4">
             <StaggerContainer className="grid gap-5 md:gap-8 grid-cols-1 md:grid-cols-3">
               {features.map((feature, index) => (
@@ -1011,6 +906,26 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
       )}
 
       <style>{`
+        .chupaboo-home {
+          background:
+            radial-gradient(ellipse at 0% 20%, rgba(154,105,207,.30), transparent 40%),
+            radial-gradient(ellipse at 100% 45%, rgba(255,229,0,.18), transparent 35%),
+            linear-gradient(180deg, #eee1fa 0%, #e4d2f3 25%, #fff2cf 50%, #e9d9f7 75%, #eee1fa 100%);
+        }
+
+        /* Fade the actual banner into the shared page background.
+           Works for every slide, including white/snow backgrounds. */
+        .hero-blend {
+          -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 76px), rgba(0,0,0,.82) calc(100% - 48px), transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 76px), rgba(0,0,0,.82) calc(100% - 48px), transparent 100%);
+        }
+        @media (max-width: 767px) {
+          .hero-blend {
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+          }
+        }
+
         .product-marquee-track {
           --marquee-gap: 16px;
           animation: product-marquee-scroll 30s linear infinite;
@@ -1030,127 +945,7 @@ ${type} ${creamType}։ ${t("imageLabel")} ${SITE_URL}${pendingImage.startsWith("
         @media (prefers-reduced-motion: reduce) {
           .product-marquee-track { animation: none; }
           .product-marquee { overflow-x: auto; }
-          .animate-float-center,
-          .animate-float-left,
-          .animate-float-right {
-            animation: none !important;
-            transform: translate(-50%, -50%) !important;
-            transition: none !important;
-          }
-        }
 
-        @media (min-width: 768px) {
-          @keyframes progress {
-            0% { width: 0%; }
-            100% { width: 100%; }
-          }
-
-          @keyframes floatCenter {
-            0%, 100% {
-              transform: translate(-50%, -50%) translateY(0px) rotate(0deg) scale(1);
-            }
-            20% {
-              transform: translate(-50%, -50%) translateY(-30px) rotate(6deg) scale(1.03);
-            }
-            40% {
-              transform: translate(-50%, -50%) translateY(0px) rotate(0deg) scale(1);
-            }
-            60% {
-              transform: translate(-50%, -50%) translateY(25px) rotate(-5deg) scale(0.97);
-            }
-            80% {
-              transform: translate(-50%, -50%) translateY(-15px) rotate(3deg) scale(1.01);
-            }
-          }
-
-          @keyframes floatLeft {
-            0%, 100% {
-              transform: translate(calc(-50% - min(600px, 45vw)), -50%) translateX(0px) translateY(0px) rotate(0deg) scale(1);
-            }
-            15% {
-              transform: translate(calc(-50% - min(600px, 45vw)), -50%) translateX(-35px) translateY(-15px) rotate(-10deg) scale(0.96);
-            }
-            35% {
-              transform: translate(calc(-50% - min(600px, 45vw)), -50%) translateX(0px) translateY(-25px) rotate(0deg) scale(1);
-            }
-            55% {
-              transform: translate(calc(-50% - min(600px, 45vw)), -50%) translateX(30px) translateY(15px) rotate(8deg) scale(1.04);
-            }
-            75% {
-              transform: translate(calc(-50% - min(600px, 45vw)), -50%) translateX(-20px) translateY(20px) rotate(-6deg) scale(0.98);
-            }
-          }
-
-          @keyframes floatRight {
-            0%, 100% {
-              transform: translate(calc(-50% + min(600px, 45vw)), -50%) translateX(0px) translateY(0px) rotate(0deg) scale(1);
-            }
-            18% {
-              transform: translate(calc(-50% + min(600px, 45vw)), -50%) translateX(30px) translateY(-20px) rotate(8deg) scale(1.03);
-            }
-            38% {
-              transform: translate(calc(-50% + min(600px, 45vw)), -50%) translateX(-25px) translateY(15px) rotate(-7deg) scale(0.97);
-            }
-            58% {
-              transform: translate(calc(-50% + min(600px, 45vw)), -50%) translateX(20px) translateY(-30px) rotate(6deg) scale(1.02);
-            }
-            78% {
-              transform: translate(calc(-50% + min(600px, 45vw)), -50%) translateX(-30px) translateY(-10px) rotate(-8deg) scale(0.96);
-            }
-          }
-
-          .animate-float-center {
-            animation: floatCenter 10s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-          }
-
-          .animate-float-left {
-            animation: floatLeft 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-          }
-
-          .animate-float-right {
-            animation: floatRight 11s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-          }
-        }
-
-        @media (max-width: 767px) {
-          @keyframes floatCenterMobile {
-            0%, 100% {
-              transform: translate(-50%, -50%) translateY(10px) scale(1);
-            }
-            50% {
-              transform: translate(-50%, -50%) translateY(-10px) scale(1.03);
-            }
-          }
-
-          @keyframes floatLeftMobile {
-            0%, 100% {
-              transform: translate(calc(-50% - min(400px, 40vw)), -50%) translateX(10px) translateY(10px);
-            }
-            50% {
-              transform: translate(calc(-50% - min(400px, 40vw)), -50%) translateX(-10px) translateY(-6px);
-            }
-          }
-
-          @keyframes floatRightMobile {
-            0%, 100% {
-              transform: translate(calc(-50% + min(400px, 40vw)), -50%) translateX(17px) translateY(5px);
-            }
-            50% {
-              transform: translate(calc(-50% + min(400px, 40vw)), -50%) translateX(5px) translateY(-3px);
-            }
-          }
-
-          .animate-float-center {
-            animation: floatCenterMobile 6s ease-in-out infinite;
-          }
-
-          .animate-float-left {
-            animation: floatLeftMobile 7s ease-in-out infinite;
-          }
-
-          .animate-float-right {
-            animation: floatRightMobile 7s ease-in-out infinite;
-          }
         }
 
         @keyframes scroll {

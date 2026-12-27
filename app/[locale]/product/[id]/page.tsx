@@ -99,7 +99,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
     if(!product||lastTrackedId.current===product.id)return;
     lastTrackedId.current=product.id;
     void fetch("/api/catalog-cake-view",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({productId:product.id})}).catch(()=>{});
+      body:JSON.stringify({productId:product.id}),keepalive:true}).catch(()=>{});
   },[product]);
 
   const isDonutBox = product?.productKind === "DONUT_BOX";

@@ -95,6 +95,18 @@ export default function ProductPage() {
   // ======================================================
 
   const [product, setProduct] = useState<Product | null>(null);
+  const lastTrackedId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!product || lastTrackedId.current === product.id) return;
+    lastTrackedId.current = product.id;
+    void fetch("/api/catalog-cake-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId: product.id }),
+      keepalive: true,
+    }).catch(() => {});
+  }, [product]);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");

@@ -18,12 +18,14 @@ export default function GiftCardsPage(){
   const {language}=useLanguage(), c=copy[language];
   const {addToCart,orderInfo}=useCart();
   const [format,setFormat]=useState<"DIGITAL"|"PHYSICAL">("DIGITAL"),[open,setOpen]=useState(false),[added,setAdded]=useState(false);
-  const value=10000,price=value+(format==="PHYSICAL"?1000:0);
+  const [value,setValue]=useState(10000);
+  const price=value+(format==="PHYSICAL"?1000:0);
+  function changeValue(amount:number){setValue(amount);setAdded(false);}
   const f={hy:{title:"Ընտրիր քարտի տարբերակը",digital:"Թվային նվեր քարտ",physical:"Տպագիր նվեր քարտ",digitalNote:"Հղումով և QR կոդով՝ հեշտ փոխանցելու համար։",physicalNote:"Տպագիր նվեր քարտ՝ նվիրելու համար։",balance:"Քարտի արժեքը",printing:"Տպագիր քարտ",total:"Վճարման ենթակա",note:"Քարտի տրամադրումը կճշտենք պատվերը հաստատելիս։"},en:{title:"Choose your card format",digital:"Digital gift card",physical:"Physical gift card",digitalNote:"A personal link and QR code, ready to share.",physicalNote:"A printed gift card, ready to give.",balance:"Gift card value",printing:"Printed card",total:"Total",note:"We’ll arrange delivery of your card when confirming your order."},ru:{title:"Выбери формат карты",digital:"Электронная карта",physical:"Физическая карта",digitalNote:"Ссылка и QR-код, которыми легко поделиться.",physicalNote:"Печатная подарочная карта для вручения.",balance:"Номинал карты",printing:"Печатная карта",total:"К оплате",note:"Получение карты уточним при подтверждении заказа."},pl:{title:"Wybierz format karty",digital:"Cyfrowa karta",physical:"Fizyczna karta",digitalNote:"Karta z linkiem i kodem QR, bez wydruku.",physicalNote:"Drukowana karta gotowa do wręczenia.",balance:"Wartość karty",printing:"Drukowana karta",total:"Do zapłaty",note:"Odbiór karty ustalimy przy potwierdzeniu zamówienia."}}[language];
   const money=(n:number)=>new Intl.NumberFormat(language==="hy"?"hy-AM":language).format(n);
   function add(){addToCart({id:`gift-card-${value}-${format.toLowerCase()}`,name:`${format==="DIGITAL"?f.digital:f.physical} · ${money(value)} ${c.currency}`,image:"/gift-card.svg",price,quantity:1,options:{productKind:"GIFT_CARD",amount:value,format,printingFee:format==="PHYSICAL"?1000:0,recipient:"",giftMessage:""}});setAdded(true);setOpen(true);}
   return (
-    <main className="relative overflow-hidden bg-[#69429a] px-4 py-8 text-[#603b89] sm:px-6 md:py-16">
+    <main className="relative overflow-clip bg-[#69429a] px-4 py-8 text-[#603b89] sm:px-6 md:py-16">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-52 h-[580px] w-[580px] rounded-full bg-[#9460bc] opacity-30 blur-3xl" />
         <div className="absolute -bottom-64 -right-48 h-[640px] w-[640px] rounded-full border-[70px] border-[#8053ac] opacity-40" />
@@ -34,8 +36,8 @@ export default function GiftCardsPage(){
         <div className="mb-8 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[#ffe84a]">
           <Gift size={17} strokeWidth={1.8} /> CHUPABOO · {c.card}
         </div>
-        <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          <section className="min-w-0">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+          <section className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <h1 className={`text-[#ffe500] text-4xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl ${language === "hy" ? "w-full max-w-xl" : "max-w-xl"}`}>
               {language === "hy" ? <><span className="sr-only">{c.title}</span><span aria-hidden="true" className="block aspect-[3/1] w-full bg-[#ffe500]" style={{ maskImage: "url(/gift-card-heading-hy-uppercase.png)", WebkitMaskImage: "url(/gift-card-heading-hy-uppercase.png)", maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskPosition: "center", WebkitMaskPosition: "center" }} /></> : <>{c.title}<span className="ml-2 inline-block text-[#b8cf45]">♡</span></>}
             </h1>
@@ -50,6 +52,16 @@ export default function GiftCardsPage(){
             </div>
           </section>
           <form onSubmit={e=>{e.preventDefault();add();}} className="min-w-0 rounded-[2rem] border border-[#ebe2ee] bg-white p-5 shadow-[0_16px_60px_-30px_rgba(78,36,112,0.2)] sm:p-8">
+            <fieldset className="mb-7 rounded-2xl bg-[#f7f2fb] p-4 sm:p-5">
+              <legend className="sr-only">{c.amount}</legend>
+              <label htmlFor="gift-card-amount" className="block text-sm font-bold">{c.amount}</label>
+              <output htmlFor="gift-card-amount" className="mt-2 block text-3xl font-extrabold text-[#69429a]">{money(value)} <span className="text-sm">{c.currency}</span></output>
+              <input id="gift-card-amount" type="range" min={5000} max={50000} step={1000} value={value} onChange={e=>changeValue(Number(e.target.value))} aria-valuetext={`${money(value)} ${c.currency}`} className="my-4 block h-6 w-full cursor-pointer accent-[#69429a]" />
+              <div className="flex justify-between text-xs font-semibold text-[#8b7b94]"><span>{money(5000)}</span><span>{money(50000)} {c.currency}</span></div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[5000,10000,15000,20000,30000,50000].map(amount=><button key={amount} type="button" aria-pressed={value===amount} onClick={()=>changeValue(amount)} className={`min-h-10 rounded-xl border px-2 text-sm font-bold transition ${value===amount?"border-[#69429a] bg-[#69429a] text-white":"border-[#e6dcee] bg-white text-[#69429a] hover:border-[#69429a]"}`}>{money(amount)}</button>)}
+              </div>
+            </fieldset>
             <fieldset>
               <legend className="mb-5 text-xl font-extrabold sm:text-2xl">{f.title}</legend>
               <div className="grid gap-3">
@@ -61,7 +73,7 @@ export default function GiftCardsPage(){
                     <span className="min-w-0 flex-1">
                       <strong className="block pr-5 text-base leading-6">{kind==="DIGITAL"?f.digital:f.physical}</strong>
                       <span className="mt-1 block text-sm leading-5 text-[#8b7b94]">{kind==="DIGITAL"?f.digitalNote:f.physicalNote}</span>
-                      <strong className="mt-3 block text-lg">{money(kind==="DIGITAL"?10000:11000)} <span className="text-xs font-semibold">{c.currency}</span></strong>
+                      <strong className="mt-3 block text-lg">{money(value+(kind==="PHYSICAL"?1000:0))} <span className="text-xs font-semibold">{c.currency}</span></strong>
                     </span>
                     <span className={`absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full border ${selected?"border-[#69429a] bg-[#69429a] text-white":"border-[#dacee3]"}`}>{selected&&<Check size={13} strokeWidth={3}/>}</span>
                   </button>;

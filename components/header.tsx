@@ -22,7 +22,7 @@ export function Header() {
     { href: `/${language}/partyshop`, label: t("partyshop") },
     { href: `/${language}/gift-cards`, label: ({hy:"Նվեր քարտ",en:"Gift cards",ru:"Подарочные карты",pl:"Karty podarunkowe"})[language] },
     // Temporarily hidden until the holiday box is ready.
-    //{ href: `/${language}/holiday-box`, label: ({hy:"Ամանորյա բոքս",en:"Holiday box",ru:"Новогодний бокс",pl:"Świąteczny box"})[language] },
+    { href: `/${language}/holiday-box`, label: ({hy:"Ամանորյա սեթ",en:"Holiday box",ru:"Новогодний бокс",pl:"Świąteczny box"})[language] },
     { href: `/${language}/about`, label: t("about") },
     { href: `/${language}/contact`, label: t("contact") },
 

@@ -134,3 +134,7 @@ a:hover {
     @apply bg-background text-foreground;
   }
 }
+footer {
+  border-top: none !important;
+  margin-top: 0;
+}
