@@ -82,6 +82,7 @@ const DISCOUNT_PERCENT_2 = 15;
 const PLACEHOLDER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='200' y='200' font-family='Arial' font-size='16' fill='%239ca3af' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E";
 
 interface TempOrderInfo {
+  email: string;
   phoneNumber: string;
   deliveryOption: "delivery" | "pickup";
   deliveryAddress: string;
@@ -175,7 +176,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     }
   }, [available]);
 
-  const [tempOrderInfo, setTempOrderInfo] = useState<TempOrderInfo>({
+  const [storedOrderInfo, setTempOrderInfo] = useState<TempOrderInfo>({
+    email: "",
     phoneNumber: "",
     deliveryOption: "delivery",
     deliveryAddress: "",
@@ -186,6 +188,13 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     distance: null,
     isCalculating: false,
   });
+
+  const digitalOnly = cart.length > 0 && cart.every(item =>
+    item.options?.productKind === "GIFT_CARD" && item.options?.format === "DIGITAL"
+  );
+  const tempOrderInfo: TempOrderInfo = digitalOnly
+    ? { ...storedOrderInfo, paymentMethod: "bankTransfer", deliveryOption: "pickup", deliveryAddress: "", deliveryDate: "", deliveryTime: "", deliveryFee: 0, distance: null, isCalculating: false }
+    : storedOrderInfo;
 
   // Երբ propOrderInfo-ն փոխվում է, թարմացնել tempOrderInfo-ն
   useEffect(() => {
@@ -347,7 +356,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const layeredText=useLayeredText();
   const formatCakeOptions = (options: any): { emoji: string; label: string; value: string }[] | null => {
     if (!options) return null;
-    if(options.productKind==="GIFT_CARD")return [{emoji:"🎁",label:"Նվեր քարտ",value:`${options.amount} AMD`},...(options.recipient?[{emoji:"♡",label:"Ում համար",value:options.recipient}]:[]),...(options.giftMessage?[{emoji:"✉",label:"Շնորհավորանք",value:options.giftMessage}]:[])];
+    if(options.productKind==="GIFT_CARD")return [{emoji:"🎁",label:"Նվեր քարտ",value:`${options.amount} AMD${options.format ? " · "+({hy:{DIGITAL:"Թվային",PHYSICAL:"Ֆիզիկական"},en:{DIGITAL:"Digital",PHYSICAL:"Physical"},ru:{DIGITAL:"Электронная",PHYSICAL:"Физическая"},pl:{DIGITAL:"Cyfrowa",PHYSICAL:"Fizyczna"}}[language] as Record<string,string>)[options.format] : ""}${options.format==="PHYSICAL"?" (+1,000 AMD)":""}`},...(options.recipient?[{emoji:"♡",label:"Ում համար",value:options.recipient}]:[]),...(options.giftMessage?[{emoji:"✉",label:"Շնորհավորանք",value:options.giftMessage}]:[])];
     if(options.productKind==="LAYERED_CAKE"&&Array.isArray(options.layers)){
       return [...options.layers.map((layer:any,index:number)=>({emoji:"🎂",label:`${t("cakeLayer")} ${index+1}`,value:`${layer.name} · ${(formatCakeOptions({...layer,productKind:undefined})||[]).map(detail=>detail.value).join(" · ")}`})),...(options.topping?.id?[{emoji:"✨",label:t("cakeTopDesign"),value:String(options.topping.name)}]:[]),...(options.decoration?[{emoji:"🎨",label:layeredText("decoration"),value:[layeredText(options.decoration.coating==='FULL'?'fullCream':options.decoration.coating==='TOP'?'topCream':'bare'),...(options.decoration.nameText&&!options.decoration.dogPortrait&&!options.decoration.dogTopper?[layeredText('nameOnly')]:[]),...(options.decoration.christmasTree?[layeredText('christmasTree')]:[]),...(options.decoration.petName&&options.decoration.nameText?[options.decoration.petName]:[]),...(options.decoration.creamType?[layeredText('cream')+': '+t(options.decoration.creamType)]:[]),...(options.decoration.creamType==='DAIRY'&&options.decoration.creamColor?[layeredText("creamShade")+": "+layeredText(("color"+options.decoration.creamColor) as `color${PatternColor}`)]:[]),...(options.decoration.fillBetween?[layeredText('between')]:[]),...(options.decoration.sideBones?[layeredText('sideBones')]:[]),...(options.decoration.topBones?[layeredText('topBones')]:[]),...(options.decoration.topRuffles?[layeredText('topRuffles')]:[]),...(options.decoration.seasonal&&options.decoration.seasonal!=="NONE"?[layeredText(options.decoration.seasonal)]:[]),...(options.decoration.paws?[layeredText('paws')]:[]),...(options.decoration.dogPortrait?[layeredText('photoName')]:[]),...(options.decoration.dogTopper?[layeredText('paperTopper')]:[]),...(options.decoration.pattern&&options.decoration.pattern!=='NONE'?[layeredText(options.decoration.pattern),...(options.decoration.patternColor?[layeredText(('color'+options.decoration.patternColor) as `color${PatternColor}`)]:[])]:[])].join(' · ')}]:[]),...(options.decoration?.customRequest?[{emoji:"✏️",label:layeredText("customDesign"),value:options.decoration.customRequest+' · '+layeredText("quote")}]:[])];
     }
@@ -486,6 +495,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
       details.push({ emoji: "📞", label: t('phone') || "Հեռախոս", value: t('notSpecified') || "նշված չէ" });
     }
 
+    if (digitalOnly) return details;
+
     const deliveryOptionMap: Record<string, string> = {
       delivery: t('delivery') || "Առաքում",
       pickup: t('pickup') || "Տեղում վերցնել",
@@ -595,7 +606,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const buildOrderMessage = (platform: 'whatsapp' | 'telegram') => {
     let message = `${t('greeting')}\n\n`;
-    message +=available ? `*${t('available') || "Առկա"}*\n` : `*${t('products') || "Ապրանքներ"}*\n`;
+    message +=available ? `*${t('available') || "Առկա"}*\n` : `*${language === 'hy' ? 'Ապրանքներ' : t('products')}*\n`;
 
     cart.forEach((item) => {
       const isCake = !!item.options?.cakeType;
@@ -610,11 +621,13 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
       if (item?.ingredient) { const translatedIngredients = item.ingredient.split(",").map((ingredient: string) => t(ingredient.trim())).join(", "); const designLabels: Record<string, string> = { STANDARD: "standardDesign", CUSTOM_PHOTO: "customMyDogPhotoDesign", CUSTOM_TEXT: "customDesign", NAME_TEXT: "petName" }; message += ` 🥗 ${t("ingredients") || "Բաղադրություն"}: ${translatedIngredients}\n${item?.options?.creamType ? ` 🥛 ${t("choosecream") || "Կրեմի տեսակ"}: ${t(item.options.creamType) || item.options.creamType}\n` : ""}${item?.options?.designType ? ` 🎨 ${t("chooseDesign") || "Դիզայնի տեսակ"}: ${t(designLabels[item.options.designType] || item.options.designType) || item.options.designType}\n` : ""}`; }
     });
 
-    message += buildProductImagesLinks();
+    if (!digitalOnly) message += buildProductImagesLinks();
 
     if (tempOrderInfo && tempOrderInfo.phoneNumber) {
-      message += `\n🚚 *${t('deliveryDetails') || "ԱՌԱՔՄԱՆ ՏՎՅԱԼՆԵՐ"}*\n`;
+      message += `\n🚚 *${digitalOnly ? t("phone") : t('deliveryDetails') || "ԱՌԱՔՄԱՆ ՏՎՅԱԼՆԵՐ"}*\n`;
       message += `▸ 📞 ${t('phone') || "Հեռախոս"}: ${tempOrderInfo.phoneNumber || t('notSpecified') || "նշված չէ"}\n`;
+      if (digitalOnly) message += `▸ ${t("email")}: ${tempOrderInfo.email.trim()}\n`;
+      if (!digitalOnly) {
       const deliveryOptMap: Record<string, string> = {
         delivery: t('delivery') || "Առաքում",
         pickup: t('pickup') || "Տեղում վերցնել",
@@ -635,6 +648,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
       message += `▸ 📅 ${t('deliveryDate') || "Ամսաթիվ"}: ${tempOrderInfo.deliveryDate || t('notSpecified') || "նշված չէ"}\n`;
       message += `▸ ⏰ ${t('preferredDeliveryTime') || "Ժամ"}: ${tempOrderInfo.deliveryTime || t('notSpecified') || "նշված չէ"}\n`;
 
+      }
+
       const paymentMap: Record<string, string> = {
         cash: t('cash') || "Կանխիկ",
         bankTransfer: t('bankTransfer') || "Բանկային փոխանցում",
@@ -651,14 +666,16 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     return message;
   };
 
+  const isEmailValid = !digitalOnly || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tempOrderInfo.email.trim());
+
   const handleOrderClick = () => {
     const isPhoneValid = tempOrderInfo.phoneNumber.trim() !== "";
-    const isDateValid = tempOrderInfo.deliveryDate !== "";
+    const isDateValid = digitalOnly || tempOrderInfo.deliveryDate !== "";
     const isAddressValid = tempOrderInfo.deliveryOption === "pickup" || tempOrderInfo.deliveryAddress.trim() !== "";
 
     setCheckoutError("");
     setMessengerLink(null);
-    if (isPhoneValid && isDateValid && isAddressValid) {
+    if (isPhoneValid && isDateValid && isAddressValid && isEmailValid) {
       setShowMessengerSelector(true);
       setShowDeliveryForm(false);
     } else {
@@ -677,8 +694,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   };
 
   const handleDeliveryFormSubmit = () => {
-    const isValid = tempOrderInfo.phoneNumber.trim() !== "" && tempOrderInfo.deliveryDate !== "";
-    if (isValid) {
+    const isValid = tempOrderInfo.phoneNumber.trim() !== "" && (digitalOnly || tempOrderInfo.deliveryDate !== "");
+    if (isValid && isEmailValid) {
       setShowDeliveryForm(false);
     }
   };
@@ -689,8 +706,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const isTempOrderValid = () => {
     const info = tempOrderInfo;
-    if (!info.phoneNumber.trim()) return false;
-    if (!info.deliveryDate) return false;
+    if (!info.phoneNumber.trim() || !isEmailValid) return false;
+    if (!digitalOnly && !info.deliveryDate) return false;
     if (info.deliveryOption === "delivery" && !info.deliveryAddress.trim()) return false;
     return true;
   };
@@ -1154,7 +1171,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           </div>
                         )}
 
-                        {tempOrderInfo.deliveryOption === "pickup" && (
+                        {!digitalOnly && tempOrderInfo.deliveryOption === "pickup" && (
                           <div className="p-3 bg-green-50 rounded-lg border border-green-200">
                             <p className="text-sm text-green-800 flex items-center gap-2">
                               <Home className="w-4 h-4" />
@@ -1182,8 +1199,15 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                           />
                         </div>
 
+                        {digitalOnly && <div>
+                          <label className="block text-lg font-semibold text-[#69429a] mb-3" htmlFor="digital-card-email">{t('email')}</label>
+                          <input id="digital-card-email" type="email" autoComplete="email" required value={tempOrderInfo.email}
+                            onChange={e => handleTempOrderChange("email", e.target.value)}
+                            placeholder="name@example.com" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#69429a]" />
+                        </div>}
+
                         {/* Delivery Date */}
-                        <div>
+                        {!digitalOnly && <div>
                           <p className="text-lg font-semibold text-[#69429a] mb-3 flex items-center gap-2">
                             <Calendar className="w-5 h-5" />
                             {t('deliveryDate')}
@@ -1198,10 +1222,10 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                             required
                           />
                           {errors.deliveryDate && <p className="text-red-500 text-sm mt-2">{errors.deliveryDate}</p>}
-                        </div>
+                        </div>}
 
                         {/* Delivery Time */}
-                        <div>
+                        {!digitalOnly && <div>
                           <p className="text-lg font-semibold text-[#69429a] mb-3 flex items-center gap-2">
                             <Clock className="w-5 h-5" />
                             {t('preferredDeliveryTime')}
@@ -1222,7 +1246,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                             ))}
                           </select>
                           {errors.deliveryTime && <p className="text-red-500 text-sm mt-2">{errors.deliveryTime}</p>}
-                        </div>
+                        </div>}
 
                         <PromoCodeRedeem cart={cart} value={appliedPromo} language={language} onChange={setPromoPayment}/>
                         {process.env.NEXT_PUBLIC_GIFT_CARDS_ENABLED==="true"&&<GiftCardRedeem cart={cart} total={baseProductsTotal} language={language} onChange={setGiftPayment}/>}
@@ -1234,7 +1258,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                             {t('paymentMethod')}
                           </p>
                           <div className="flex flex-wrap gap-3">
-                            <button
+                            {!digitalOnly && <button
                               onClick={() => handleTempOrderChange("paymentMethod", "cash")}
                               className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 border cursor-pointer transition-all ${tempOrderInfo.paymentMethod === "cash"
                                 ? "bg-[#10b981] text-white border-[#10b981] shadow-md scale-105"
@@ -1242,7 +1266,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                                 }`}
                             >
                               💵 {t('cash')}
-                            </button>
+                            </button>}
                             <button
                               onClick={() => handleTempOrderChange("paymentMethod", "bankTransfer")}
                               className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 border cursor-pointer transition-all ${tempOrderInfo.paymentMethod === "bankTransfer"

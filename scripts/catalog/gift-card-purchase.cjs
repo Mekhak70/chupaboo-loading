@@ -1,0 +1,11 @@
+const fs=require('node:fs'),ts=require('typescript'),vm=require('node:vm'),assert=require('node:assert/strict');
+const moduleValue={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/gift-card-purchase.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:moduleValue,exports:moduleValue.exports});
+const price=moduleValue.exports.giftCardPurchasePrice;
+assert.equal(price(10000,'DIGITAL'),10000);
+assert.equal(price(10000,'PHYSICAL'),11000);
+assert.equal(price(10000,undefined),10000);
+assert.throws(()=>price(10000,'OTHER'));
+assert.throws(()=>price(-1,'DIGITAL'));
+assert.throws(()=>price(50001,'PHYSICAL'));
+console.log('Gift purchase pricing passed: digital, printing fee, legacy carts and invalid inputs.');

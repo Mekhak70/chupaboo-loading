@@ -162,10 +162,7 @@ const ProductSkeleton = () => (
 // ========== PLACEHOLDER IMAGE ==========
 const PLACEHOLDER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='200' y='200' font-family='Arial' font-size='16' fill='%239ca3af' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E";
 
-// ========== TELEGRAM BOT CONFIG ==========
-const TELEGRAM_BOT_TOKEN = "8774226645:AAHnDf9dmeQg_XZkBYEAfL41xsfhsTpiBDk";
-const TELEGRAM_CHAT_ID = "8072053329";
-const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://your-site.com';
+
 
 // ========== IMAGE MODAL ==========
 const ImageModal = ({
@@ -475,54 +472,18 @@ export default function ShopPage() {
     return url;
   };
 
-  const sendToTelegramProductView = async (productName: string, imageSrc: string) => {
-    try {
-      console.log("📤 Sending to Telegram:", productName);
-
-      const caption = `🛒 New User View:\n📦 ${productName}\n🕒 ${new Date().toLocaleString()}`;
-
-      const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID,
-          photo: imageSrc,
-          caption
-        }),
-      });
-
-      const data = await response.json();
-      console.log("📨 Telegram response:", data);
-
-      if (data.ok) {
-        console.log("✅ Successfully sent to Telegram!");
-      } else {
-        console.error("❌ Telegram error:", data.description);
-      }
-    } catch (err) {
-      console.error("❌ Telegram send error:", err);
-    }
-  };
 
   useEffect(() => {
-    if (modalProductId && modalProduct) {
+    if (modalProductId && products.some(product => String(product.id) === modalProductId)) {
       const productId = modalProductId;
 
       if (!hasSentTelegram.current[productId]) {
         hasSentTelegram.current[productId] = true;
 
-        const imageSrc = Array.isArray(modalProduct.image)
-          ? modalProduct.image[0]
-          : modalProduct.image || PLACEHOLDER_IMAGE;
-
-        const fullImageUrl = imageSrc.startsWith("http")
-          ? imageSrc
-          : `${SITE_URL}${imageSrc}`;
-
-        sendToTelegramProductView(modalProduct.name, fullImageUrl);
+        void fetch("/api/catalog-cake-view", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productId}),keepalive:true}).catch(()=>{});
       }
     }
-  }, [modalProductId]);
+  }, [modalProductId, products]);
 
   const openModal = (productId: string) => {
     setModalProductId(productId);

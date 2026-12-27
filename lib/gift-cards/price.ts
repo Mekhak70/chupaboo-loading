@@ -1,3 +1,4 @@
+import {holidayBoxPrice} from "@/lib/holiday-box";
 import { normalizeCake,calculateCatalogCakePrice,calculateCatalogDonutBoxPrice,type CakeConfiguration } from "@/lib/cake-config";
 import { normalizeLayeredCake,layeredSnapshot,LAYER_MEAT,LAYER_FRUIT,LAYER_VEGETABLES,type LayerSelection } from "@/lib/layered-cake";
 import { checkoutUnitPrice } from "@/lib/finance";
@@ -27,7 +28,8 @@ export function priceGiftCart(rows:Record<string,unknown>[],items:Record<string,
     price=calculateCatalogDonutBoxPrice(cake,options.donuts as CakeConfiguration[],String(options.designType||"") as CakeConfiguration["designType"]);
    }else {validateRecipe(options as unknown as CakeConfiguration,cake);price=calculateCatalogCakePrice(cake,options as unknown as CakeConfiguration);}
   }
-  if(row.section==="available"){if(options.designType==="CUSTOM_PHOTO")price+=5000;if(options.creamType==="PLANTBASEDMILK")price+=row.cake_size==="MINI"?1000:2000;}
+  if(options.holidayBox===true){if(row.section!=="available"||!String(row.ingredients).startsWith("holiday-box:"))throw Error("INVALID_OPTIONS");price=holidayBoxPrice(String(options.selectedAnimal))/4;}
+  else if(row.section==="available"){if(options.designType==="CUSTOM_PHOTO")price+=5000;if(options.creamType==="PLANTBASEDMILK")price+=row.cake_size==="MINI"?1000:2000;}
   if(!Number.isFinite(price)||price<0)throw Error("INVALID_PRICE");
   return {...item,id:item.id,name:String(row.name),price,quantity:qty,section:row.section};
  });

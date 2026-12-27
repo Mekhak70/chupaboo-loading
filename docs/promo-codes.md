@@ -20,3 +20,9 @@ The server uses existing `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_K
 - `npx eslint app/api/promo-codes components/admin-promo-codes.tsx components/promo-code-redeem.tsx lib/promo-codes scripts/promo-codes`
 
 For the transaction test, create a fresh **local disposable** `chupaboo_promo_test` PostgreSQL database on `/tmp:55439`, apply `scripts/gift-cards/local-schema.sql`, the gift-card migration, then the promo migration, and run `node scripts/promo-codes/check.cjs --database`. It tests concurrent consumption and retry behavior. API tests use an isolated mock catalog/auth endpoint; an authenticated real Supabase checkout round-trip remains a rollout check after provisioning approval.
+
+## Reusable campaigns
+
+`20261227104205_reusable_expiring_armenian_promos.sql` adds Armenian code names, `reusable` and `expires_at`. Admins can select repeated usage and an expiry date. Existing codes remain single use. Expiry and availability are enforced by both checkout and the order transaction. Reusable orders retain their promo in delivery_info; retries do not consume another code. Gift cards and delivery remain excluded.
+
+Campaign ՄՈԾԻ: 10% across merchandise, reusable, expires 2027-01-27. Database support and campaign have been applied; application changes require deployment to reach the live website.

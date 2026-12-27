@@ -110,7 +110,8 @@ export async function getHomepageData(language: string) {
 
         available = formatted.filter(
           (item) =>
-            item.section === "available" && item.stock > 0
+            item.section === "available" && item.stock > 0 &&
+            !String(item.ingredients ?? "").startsWith("holiday-box:")
         );
 
         productsParty = formatted.filter(

@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X, ShoppingCart } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { useCart } from "@/components/cart-context";
 import Image from "next/image";
 import Logo from "@/public/logo.svg";
 import { usePathname } from "next/navigation";
@@ -21,8 +20,9 @@ export function Header() {
     { href: `/${language}/cakes`, label: t("cakes") },
     { href: `/${language}/available`, label: t("available") },
     { href: `/${language}/partyshop`, label: t("partyshop") },
-    // Gift cards are temporarily hidden until launch. Keep the page and navigation entry.
-    // { href: `/${language}/gift-cards`, label: ({hy:"Նվեր քարտ",en:"Gift cards",ru:"Подарочные карты",pl:"Karty podarunkowe"})[language] },
+    { href: `/${language}/gift-cards`, label: ({hy:"Նվեր քարտ",en:"Gift cards",ru:"Подарочные карты",pl:"Karty podarunkowe"})[language] },
+    // Temporarily hidden until the holiday box is ready.
+    //{ href: `/${language}/holiday-box`, label: ({hy:"Ամանորյա բոքս",en:"Holiday box",ru:"Новогодний бокс",pl:"Świąteczny box"})[language] },
     { href: `/${language}/about`, label: t("about") },
     { href: `/${language}/contact`, label: t("contact") },
 
@@ -37,7 +37,7 @@ export function Header() {
           <Image src={Logo} alt="Chupaboo" width={230} priority />
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-4 xl:flex">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -69,7 +69,7 @@ export function Header() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <LanguageSwitcher />
           <Link href={`/${language}/cart`} className="relative">
             <Button variant="ghost" size="icon" className="relative">
@@ -93,7 +93,7 @@ export function Header() {
       </div>
 
       {isMenuOpen && (
-        <div className="border-t border-border bg-background md:hidden">
+        <div className="border-t border-border bg-background xl:hidden">
           <nav className="container mx-auto flex flex-col gap-2 px-4 py-4">
             {navItems.map((item) => (
               <Link

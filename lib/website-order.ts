@@ -1,13 +1,13 @@
 import type { CartItem } from "@/components/cart-context";
 import { checkoutUnitPrice } from "@/lib/finance";
 
-type Delivery = { phoneNumber:string; deliveryOption:string; deliveryAddress:string; deliveryDate:string; deliveryTime:string; paymentMethod:string; deliveryFee:number };
+type Delivery = { email?:string; phoneNumber:string; deliveryOption:string; deliveryAddress:string; deliveryDate:string; deliveryTime:string; paymentMethod:string; deliveryFee:number };
 export function websiteOrderPayload(cart:CartItem[], delivery:Delivery, discountPercent:number) {
   const hasCake=cart.some(item=>!!item.options?.cakeType);
   return {
     phone:delivery.phoneNumber.trim(),
     deliveryFee:delivery.deliveryOption==="delivery"?Math.round(delivery.deliveryFee*100)/100:0,
-    delivery:{deliveryOption:delivery.deliveryOption,deliveryAddress:delivery.deliveryAddress,
+    delivery:{...(delivery.email?.trim()?{email:delivery.email.trim()}:{}),deliveryOption:delivery.deliveryOption,deliveryAddress:delivery.deliveryAddress,
       deliveryDate:delivery.deliveryDate,deliveryTime:delivery.deliveryTime,paymentMethod:delivery.paymentMethod,source:"website"},
     items:cart.map(item=>{
       const {customImage,previewImage,...options}=item.options??{};

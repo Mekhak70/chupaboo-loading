@@ -32,6 +32,7 @@ import { AdminProducts } from "@/components/admin-products";
 import Link from "next/link";
 import { AdminIngredientPrices } from "@/components/admin-ingredient-prices";
 import { AdminPromoCodes } from "@/components/admin-promo-codes";
+import { AdminHolidayBox } from "@/components/admin-holiday-box";
 import { AdminGiftCards } from "@/components/admin-gift-cards";
 import { AdminHomepage } from "@/components/admin-homepage";
 
@@ -138,7 +139,7 @@ export default function AdminPage() {
         "checking" | "allowed" | "error"
     >("checking");
 
-    const [view, setView] = useState<"catalog" | "homepage" | "ingredient-prices" | "gift-cards" | "promo-codes">("catalog");
+    const [view, setView] = useState<"catalog" | "homepage" | "ingredient-prices" | "gift-cards" | "promo-codes" | "holiday-box">("catalog");
     const [homepageBusy, setHomepageBusy] = useState(false);
 
     const [section, setSection] = useState<Section | null>(null);
@@ -611,9 +612,12 @@ export default function AdminPage() {
                     <button type="button" disabled={saving || loggingOut || homepageBusy} onClick={()=>{setView("ingredient-prices");setError("");setSuccess("");}} className={`rounded-xl border px-5 py-3 text-sm font-semibold disabled:opacity-50 ${view === "ingredient-prices"?"border-[#69429a] bg-[#69429a] text-white":"border-purple-200 bg-white text-[#69429a]"}`}>Բաղադրիչների գներ</button>
                     <button type="button" disabled={saving || loggingOut || homepageBusy} onClick={()=>setView("gift-cards")} className={`rounded-xl border px-5 py-3 text-sm font-semibold ${view==="gift-cards"?"bg-[#69429a] text-white":"bg-white text-[#69429a]"}`}>Gift Cards</button>
                     <button type="button" disabled={saving || loggingOut || homepageBusy} onClick={()=>setView("promo-codes")} className={`rounded-xl border px-5 py-3 text-sm font-semibold ${view==="promo-codes"?"bg-[#69429a] text-white":"bg-white text-[#69429a]"}`}>Պրոմո կոդեր</button>
+                    {/* Holiday box is temporarily hidden until ready.
+                    <button type="button" disabled={saving || loggingOut || homepageBusy} onClick={()=>setView("holiday-box")} className={`rounded-xl border px-5 py-3 text-sm font-semibold ${view==="holiday-box"?"bg-[#69429a] text-white":"bg-white text-[#69429a]"}`}>Ամանորյա բոքս</button>
+                    */}
                 </nav>
 
-                {view === "promo-codes" ? <AdminPromoCodes onBusyChange={setHomepageBusy}/> : view === "gift-cards" ? <AdminGiftCards language={typeof locale==="string"?locale:"hy"} onBusyChange={setHomepageBusy}/> : view === "ingredient-prices" ? <fieldset disabled={loggingOut}><AdminIngredientPrices onBusyChange={setHomepageBusy}/></fieldset> : view === "homepage" ? (
+                {view === "holiday-box" ? <fieldset disabled={loggingOut}><AdminHolidayBox onBusyChange={setHomepageBusy}/></fieldset> : view === "promo-codes" ? <AdminPromoCodes onBusyChange={setHomepageBusy}/> : view === "gift-cards" ? <AdminGiftCards language={typeof locale==="string"?locale:"hy"} onBusyChange={setHomepageBusy}/> : view === "ingredient-prices" ? <fieldset disabled={loggingOut}><AdminIngredientPrices onBusyChange={setHomepageBusy}/></fieldset> : view === "homepage" ? (
                     <fieldset disabled={loggingOut} className="min-w-0 border-0 p-0">
                         <AdminHomepage initialLanguage={typeof locale === "string" ? locale : "hy"} onBusyChange={setHomepageBusy} />
                     </fieldset>

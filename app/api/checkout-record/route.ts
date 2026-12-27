@@ -1,3 +1,4 @@
+import {giftCardPurchasePrice} from "@/lib/gift-card-purchase";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
       if (item.options?.productKind === "GIFT_CARD" || item.id.startsWith("gift-card-")) {
         const amount = item.options?.amount;
         if (item.options?.productKind !== "GIFT_CARD" || !Number.isSafeInteger(amount) || amount < 5000 || amount > 50000 ||
-            item.price !== amount || item.id !== `gift-card-${amount}` ||
+            item.price !== giftCardPurchasePrice(amount,item.options.format) || item.id !== `gift-card-${amount}${item.options.format?"-"+String(item.options.format).toLowerCase():""}` ||
             typeof item.options.recipient !== "string" || item.options.recipient.length > 80 ||
             typeof item.options.giftMessage !== "string" || item.options.giftMessage.length > 500) {
           return NextResponse.json({ error: "Նվեր քարտի տվյալները սխալ են։" }, { status: 400 });

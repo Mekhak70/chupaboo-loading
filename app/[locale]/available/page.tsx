@@ -109,6 +109,7 @@ function AvailableContent() {
           if (error) throw error
           if (controller.signal.aborted) return
           for (const item of data ?? []) {
+            if (String(item.ingredients ?? "").startsWith("holiday-box:")) continue
             const path = String(item.image_path ?? "")
             const image = /^https?:\/\//i.test(path)
               ? path

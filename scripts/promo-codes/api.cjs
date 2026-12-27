@@ -21,7 +21,9 @@ const req=(data,auth=false,origin='http://localhost:3000')=>new NextRequest('htt
  const saved=await (await checkout.POST(req(payload))).json();assert.equal(saved.id,order);assert.equal(rpcArgs.p_payload.items[0].price,4500);assert.equal(rpcArgs.p_payload.deliveryFee,0);assert.equal(rpcArgs.p_payload.delivery.promo_code.discount,1000);
  const delivered={...payload,delivery:{...payload.delivery,deliveryOption:'delivery'},deliveryFee:500};assert.equal((await checkout.POST(req(delivered))).status,200);assert.equal(rpcArgs.p_payload.deliveryFee,500);
  promo={...promo,used_at:'2026-12-25',order_id:order};assert.equal((await checkout.POST(req(data))).status,400);assert.equal((await checkout.POST(req(payload))).status,200);
- promo={...promo,used_at:null,order_id:null};
- const mixed=await(await checkout.POST(req({...data,items:[...data.items,{id:'gift-card-5000',price:1,quantity:1,options:{productKind:'GIFT_CARD',amount:5000,recipientName:'',giftMessage:''}}]}))).json();assert.equal(mixed.total,14000);assert.equal(mixed.discount,1000);
+ promo={...promo,reusable:true,expires_at:new Date(Date.now()+86400000).toISOString()};assert.equal((await checkout.POST(req({...data,code:'ՄՈԾԻ'}))).status,200);
+ promo={...promo,expires_at:'2020-01-01'};assert.equal((await checkout.POST(req(data))).status,400);
+ promo={...promo,reusable:false,expires_at:null,used_at:null,order_id:null};
+ const mixed=await(await checkout.POST(req({...data,items:[...data.items,{id:'gift-card-5000',price:1,quantity:1,options:{productKind:'GIFT_CARD',amount:5000,recipient:'',giftMessage:''}}]}))).json();assert.equal(mixed.total,14000);assert.equal(mixed.discount,1000);
  console.log('PASS API auth, origin, server repricing, forged percent/price rejection, stale total, pickup fee, used code, idempotent retry, gift-card exclusion');
 })().catch(e=>{console.error(e);process.exitCode=1;});

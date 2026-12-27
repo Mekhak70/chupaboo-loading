@@ -1,3 +1,4 @@
+import {giftCardPurchasePrice} from "@/lib/gift-card-purchase";
 import {NextRequest} from 'next/server';
 import {body,clientKey,credentials,db,failure,GiftError,isUuid,response,rpc} from '@/lib/gift-cards/server';
 import {priceGiftCart} from '@/lib/gift-cards/price';
@@ -5,18 +6,18 @@ import {applyPromo,type Promo} from '@/lib/promo-codes/price';
 export const runtime='nodejs';
 export async function POST(request:NextRequest){try{
  const data=await body(request),code=typeof data.code==='string'?data.code.trim().toUpperCase():'';
- if(!/^[A-Z0-9_-]{3,40}$/.test(code)||!Array.isArray(data.items)||data.items.length<1||data.items.length>100)throw new GiftError('INVALID_REQUEST');
+ if(!/^[A-ZԱ-Ֆ0-9_-]{3,40}$/.test(code)||!Array.isArray(data.items)||data.items.length<1||data.items.length>100)throw new GiftError('INVALID_REQUEST');
  if(data.id!==undefined&&!isUuid(data.id))throw new GiftError('INVALID_REQUEST');
- const [promo]=await db<(Promo&{active:boolean;used_at:string|null;order_id:string|null})[]>(`promo_codes?select=code,percent,scope,active,used_at,order_id&code=eq.${code}`);
- if(!promo||((!promo.active||promo.used_at)&&(!data.id||promo.order_id!==data.id)))throw new GiftError('PROMO_UNAVAILABLE');
+ const [promo]=await db<(Promo&{active:boolean;used_at:string|null;order_id:string|null;reusable:boolean;expires_at:string|null})[]>(`promo_codes?select=code,percent,scope,active,used_at,order_id,reusable,expires_at&code=eq.${encodeURIComponent(code)}`);
+ if(!promo||((!promo.active||(!promo.reusable&&promo.used_at)||(promo.expires_at&&new Date(promo.expires_at).getTime()<=Date.now()))&&(!data.id||promo.order_id!==data.id)))throw new GiftError('PROMO_UNAVAILABLE');
  const catalogItems:Record<string,unknown>[]=[],virtualItems:Record<string,unknown>[]=[];
  for(const item of data.items){
   if(!item||typeof item!=='object')throw new GiftError('INVALID_REQUEST');
   if(isUuid(item.id)){catalogItems.push(item);continue;}
   const amount=item.options?.amount;
-  if(item.options?.productKind!=='GIFT_CARD'||!Number.isSafeInteger(amount)||amount<5000||amount>50000||item.id!==`gift-card-${amount}`||!Number.isSafeInteger(item.quantity)||item.quantity<1||item.quantity>10000)throw new GiftError('CATALOG_CHANGED');
-  if(typeof item.options.recipientName!=='string'||item.options.recipientName.length>80||typeof item.options.giftMessage!=='string'||item.options.giftMessage.length>500)throw new GiftError('INVALID_REQUEST');
-  virtualItems.push({...item,name:'CHUPABOO Gift Card',price:amount});
+  if(item.options?.productKind!=='GIFT_CARD'||!Number.isSafeInteger(amount)||amount<5000||amount>50000||item.id!==`gift-card-${amount}${item.options.format?"-"+String(item.options.format).toLowerCase():""}`||!Number.isSafeInteger(item.quantity)||item.quantity<1||item.quantity>10000)throw new GiftError('CATALOG_CHANGED');
+  if(typeof item.options.recipient!=='string'||item.options.recipient.length>80||typeof item.options.giftMessage!=='string'||item.options.giftMessage.length>500)throw new GiftError('INVALID_REQUEST');
+  virtualItems.push({...item,name:'CHUPABOO Gift Card',price:giftCardPurchasePrice(amount,item.options.format)});
  }
  const ids=[...new Set(catalogItems.map(item=>item.id))];
  const rows=ids.length?await db<Record<string,unknown>[]>(`catalog_products?select=*&id=in.(${ids.join(',')})`):[];
