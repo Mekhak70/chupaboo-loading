@@ -40,9 +40,9 @@ const copy = {
     intro: "Տոնական հյուրասիրություններ քո շան համար։",
     composition: "Բոքսի բաղադրությունը",
     tree: "Տոնածառ",
-    blinchiks: "3 հատ բլինչիկ",
+    blinchiks: "3 հատ նրբաբլիթ",
     dolma: "3 հատ տոլմա",
-    ham: "Փոքր խոզի բուդ",
+    ham: "Բուդիկ",
     meat: "Ընտրիր մսի տեսակը",
     box: "Ամանորյա սեթ",
     total: "Ընդհանուր արժեքը",
@@ -142,17 +142,16 @@ function classifyKind(
   ) {
     return kind;
   }
-
   if (/տոնածառ|christmas tree|ёлоч|choinka/i.test(name))
     return "tree";
 
-  if (/բլինչ|crepe|blinch|блин|naleś/i.test(name))
+  if (/բլինչ|նրբաբլիթ|crepe|blinch|блин|naleś/i.test(name))
     return "blinchiks";
 
   if (/տոլմ|dolma|tolma|долм/i.test(name))
     return "dolma";
 
-  if (/խոզ|բուդ|բութ|pork|ham\b|окорок|свин|szynk/i.test(name))
+  if (/խոզ|բուդիկ|բուդ|բութ|pork|ham\b|окорок|свин|szynk/i.test(name))
     return "ham";
 
   return null;
@@ -206,7 +205,10 @@ export default function HolidayBox() {
 
             const stock = Number(row.stock_quantity);
 
-            if (!Number.isFinite(stock) || stock < 1)
+            const requiredStock =
+              kind === "blinchiks" || kind === "dolma" ? 3 : 1;
+
+            if (!Number.isFinite(stock) || stock < requiredStock)
               continue;
 
             const path = String(row.image_path || "");
