@@ -12,8 +12,12 @@ import {
 } from "@/lib/holiday-box";
 import { Gift, ShoppingBag } from "lucide-react";
 import holidaybox from "@/public/holiday-box.png";
+import partyShop from "@/public/new-year-set.png";
+
 
 type Kind = "tree" | "blinchiks" | "dolma" | "ham";
+const PLACEHOLDER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='200' y='200' font-family='Arial' font-size='16' fill='%239ca3af' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E";
+
 
 type Product = {
   id: string;
@@ -286,7 +290,17 @@ export default function HolidayBox() {
 
   
   return (
-    <main className="relative min-h-[calc(100svh-64px)] overflow-hidden bg-gradient-to-br from-[#7950a5] via-[#69429a] to-[#57317e]">
+    <main className="relative min-h-[calc(100svh-64px)] overflow-hidden bg-gradient-to-b from-[#783B9C] via-[#603585] to-[#684194]">
+        <section>
+                <img
+                  src={partyShop.src}
+                  alt="Party Shop"
+                  className="w-full h-[auto] object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+                  }}
+                />
+              </section>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#a447ce55,transparent_55%),radial-gradient(ellipse_at_bottom_right,#ffe50015,transparent_45%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         {Array.from({ length: 32 }, (_, i) => (
