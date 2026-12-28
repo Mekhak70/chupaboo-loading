@@ -191,6 +191,24 @@ export const translations: Translations = {
     ru: "Расстояние",
     pl: "Odległość"
   },
+  completeDeliveryAddress: {
+    hy: "Շարունակեք գրել հասցեն՝ նշելով փողոցը և տան համարը։",
+    en: "Continue with the street and house number.",
+    ru: "Укажите улицу и номер дома.",
+    pl: "Wpisz ulicę i numer domu."
+  },
+  calculatingDistance: {
+    hy: "Հաշվարկում ենք հեռավորությունը…", en: "Calculating distance…", ru: "Рассчитываем расстояние…", pl: "Obliczamy odległość…"
+  },
+  deliveryLookupError: {
+    hy: "Չհաջողվեց հաշվարկել առաքման վճարը։ Ընտրեք առաջարկներից մեկը կամ ճշտեք հասցեն։",
+    en: "Could not calculate delivery. Check the city, street and house number.",
+    ru: "Не удалось рассчитать доставку. Проверьте город, улицу и номер дома.",
+    pl: "Nie udało się obliczyć kosztu dostawy. Sprawdź miasto, ulicę i numer domu."
+  },
+  retryDelivery: {
+    hy: "Կրկին փորձել", en: "Retry", ru: "Повторить", pl: "Spróbuj ponownie"
+  },
   deliveryFee: {
     hy: "Առաքման վճար",
     en: "Delivery Fee",

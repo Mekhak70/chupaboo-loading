@@ -42,7 +42,7 @@ const normalized=cake.normalizeCake({id:'test',name:'Layered',price:0,product_ki
 assert.equal(normalized.productKind,'LAYERED_CAKE');assert.equal(cake.calculateCatalogCakeStartingPrice(normalized),3500);
 assert.throws(()=>cake.calculateCatalogCakePrice(normalized,{}));
 const mobileCake=load('lib/mobile-cake-config.ts',id=>(id==='@/lib/ingredient-pricing'||id==='./ingredient-pricing')?ingredients:require(id));
-const mobile=load('lib/mobile-commerce.ts',id=>id==='@/lib/cake-recipe-adjustment'?adjustment:id==='@/lib/layered-cake'?layer:id==='./mobile-cake-config'?mobileCake:require(id));
+const mobile=load('lib/mobile-commerce.ts',id=>id==='@/lib/cake-recipe-adjustment'?adjustment:id==='@/lib/layered-cake'?layer:id==='./mobile-cake-config'?mobileCake:id==='./delivery'?load('lib/delivery.ts'):require(id));
 const mobileSnapshot=mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},layer.layeredSnapshot(config,[layer.defaultLayerSelection('plain'),layer.defaultLayerSelection('plain')],'photo').options);
 assert.equal(mobileSnapshot.price,14500);assert.equal(mobileSnapshot.options.layers[0].selectedAnimal,'CHICKEN');
 assert.throws(()=>mobile.validateOptions({product_kind:'LAYERED_CAKE',layer_config:records},{layers:[],toppingId:'standard'}));

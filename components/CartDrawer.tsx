@@ -1,4 +1,6 @@
 "use client";
+import { AddressSearch, type AddressOption } from "./address-search";
+import { deliveryFee as calculateDeliveryFee } from "@/lib/delivery";
 import {PromoCodeRedeem,type PromoPayment} from "@/components/promo-code-redeem";
 import {promoT} from "@/lib/promo-codes/text";
 import {GiftCardRedeem,type GiftPayment} from "@/components/gift-card-redeem";
@@ -64,14 +66,8 @@ interface OrderInfo {
 
 // ========== DELIVERY CONSTANTS ==========
 const PICKUP_ADDRESS = "Yerevan, Kievan 15";
-const PICKUP_LAT = 40.195059;
-const PICKUP_LON = 44.488427;
 const FREE_DELIVERY_THRESHOLD = 20000;
 const FREE_DELIVERY_MAX_DISTANCE = 10;
-const BASE_DELIVERY_FEE = 1000;
-const EXTRA_DISTANCE_FEE = 500;
-const EXTRA_DISTANCE_THRESHOLD = 7;
-
 // ========== DISCOUNT CONSTANTS ==========
 const DISCOUNT_THRESHOLD_1 = 15000;
 const DISCOUNT_THRESHOLD_2 = 20000;
@@ -99,28 +95,6 @@ function getMaxDate() {
   maxDate.setDate(maxDate.getDate() + 30);
   return maxDate.toISOString().split("T")[0];
 }
-
-const calculateDeliveryFeeByDistance = (distanceInKm: number): number => {
-  if (distanceInKm <= 0) return BASE_DELIVERY_FEE;
-  let fee = BASE_DELIVERY_FEE;
-  if (distanceInKm > EXTRA_DISTANCE_THRESHOLD) {
-    const extraDistance = distanceInKm - EXTRA_DISTANCE_THRESHOLD;
-    const extraSegments = Math.ceil(extraDistance / EXTRA_DISTANCE_THRESHOLD);
-    fee += extraSegments * EXTRA_DISTANCE_FEE;
-  }
-  return fee;
-};
-
-const calculateStraightDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
 
 const getDiscountPercentForPartyShop = (cakePrice: number): number => {
   if (cakePrice >= DISCOUNT_THRESHOLD_2) {
@@ -192,7 +166,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const digitalOnly = cart.length > 0 && cart.every(item =>
     item.options?.productKind === "GIFT_CARD" && item.options?.format === "DIGITAL"
   );
-  const tempOrderInfo: TempOrderInfo = digitalOnly
+  const draft: TempOrderInfo = digitalOnly
     ? { ...storedOrderInfo, paymentMethod: "bankTransfer", deliveryOption: "pickup", deliveryAddress: "", deliveryDate: "", deliveryTime: "", deliveryFee: 0, distance: null, isCalculating: false }
     : storedOrderInfo;
 
@@ -207,7 +181,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
         deliveryDate: existingOrderInfo.deliveryDate || prev.deliveryDate,
         deliveryTime: existingOrderInfo.deliveryTime || prev.deliveryTime,
         paymentMethod: existingOrderInfo.paymentMethod || prev.paymentMethod,
-        deliveryFee: existingOrderInfo.deliveryFee || prev.deliveryFee,
+
       }));
     }
   }, [existingOrderInfo]);
@@ -220,7 +194,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     }));
   }, [available, getTodayDate]);
 
-  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
 
   // ========== CALCULATE TOTAL WITH PARTYSHOP DISCOUNT ==========
   const hasCakeInCart = cart.some((item) => item.options?.cakeType);
@@ -258,96 +232,48 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const discountInfo = getDiscountInfo();
 
+  const address = draft.deliveryOption === "delivery" ? draft.deliveryAddress.trim() : "";
+  const [selection, setSelection] = useState<AddressOption | null>(null);
+  const point = selection?.label === address ? selection : null;
+  const [attempt, retryDelivery] = useState(0);
+  const [lookup, setLookup] = useState<{address:string; attempt:number; distance:number|null} | null>(null);
+  const needsStreet = !point && !!address && (/^[\p{L}-]+$/u.test(address) || address.endsWith(","));
+  const searchable = address.length >= 3;
+  useEffect(() => {
+    if (!address || needsStreet) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      if (!searchable && !point) {
+        setLookup({address, attempt, distance: null});
+        return;
+      }
+      let distance = null;
+      try {
+        const query = point ? `lat=${point.lat}&lon=${point.lon}` : `q=${encodeURIComponent(address)}`;
+        const response = await fetch(`/api/geocode?${query}`, {signal: controller.signal});
+        if (response.ok) {
+          const result = await response.json();
+          if (Number.isFinite(result.distance) && result.distance > 0 && result.distance <= 500)
+            distance = result.distance;
+        }
+      } catch {
+        // Leave the fee unresolved until a lookup succeeds.
+      }
+      if (!controller.signal.aborted) setLookup({address, attempt, distance});
+    }, point ? 100 : 4000);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [address, searchable, attempt, point, needsStreet]);
+
+  const current = lookup?.address === address && lookup.attempt === attempt ? lookup : null;
+  const distance = needsStreet ? null : current?.distance ?? null;
+  const deliveryReady = draft.deliveryOption === "pickup" || distance !== null;
+  const deliveryFee = distance === null ? 0 : calculateDeliveryFee(productsTotal, distance);
+  const tempOrderInfo = {...draft, distance, deliveryFee, isCalculating: !!(address || point) && !current};
+
   const deliveryFeeToUse = tempOrderInfo.deliveryOption === "delivery" ? tempOrderInfo.deliveryFee : 0;
   const [giftPayment,setGiftPayment]=useState<GiftPayment|null>(null);
   const giftAmount=giftPayment?.fingerprint===JSON.stringify(cart)?Math.min(productsTotal,giftPayment.amount):0;
   const effectiveTotal = productsTotal + deliveryFeeToUse - giftAmount;
-
-  // ========== GEOCODING & DISTANCE ==========
-  const getCoordinatesFromAddress = async (address: string): Promise<{ lat: number; lon: number } | null> => {
-    if (!address || address.trim().length < 5) return null;
-    try {
-      const encodedAddress = encodeURIComponent(address + ", Armenia");
-      const response = await fetch(`/api/geocode?q=${encodedAddress}`);
-      if (!response.ok) return null;
-      const data = await response.json();
-      if (data.error) return null;
-      if (data && Array.isArray(data) && data.length > 0) {
-        return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  };
-
-  const calculateDrivingDistance = async (address: string): Promise<number | null> => {
-    if (!address || address.trim().length < 5) return null;
-    try {
-      const deliveryCoords = await getCoordinatesFromAddress(address);
-      if (!deliveryCoords) return null;
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${PICKUP_LON},${PICKUP_LAT};${deliveryCoords.lon},${deliveryCoords.lat}?overview=false`;
-      const response = await fetch(osrmUrl);
-      if (!response.ok) {
-        return calculateStraightDistance(PICKUP_LAT, PICKUP_LON, deliveryCoords.lat, deliveryCoords.lon);
-      }
-      const data = await response.json();
-      if (data.code === "Ok" && data.routes && data.routes.length > 0) {
-        return data.routes[0].distance / 1000;
-      }
-      return calculateStraightDistance(PICKUP_LAT, PICKUP_LON, deliveryCoords.lat, deliveryCoords.lon);
-    } catch {
-      return null;
-    }
-  };
-
-  const updateDeliveryFee = useCallback(async (address: string, productsTotalValue: number) => {
-    if (!address || address.trim().length < 5) {
-      setTempOrderInfo(prev => ({ ...prev, deliveryFee: 0, distance: null, isCalculating: false }));
-      return;
-    }
-
-    setTempOrderInfo(prev => ({ ...prev, isCalculating: true }));
-
-    try {
-      const dist = await calculateDrivingDistance(address);
-
-      if (dist !== null) {
-        let fee = 0;
-
-        if (productsTotalValue >= FREE_DELIVERY_THRESHOLD) {
-          if (dist <= FREE_DELIVERY_MAX_DISTANCE) {
-            fee = 0;
-          } else {
-            const extraDistance = dist - FREE_DELIVERY_MAX_DISTANCE;
-            const extraSegments = Math.ceil(extraDistance / EXTRA_DISTANCE_THRESHOLD);
-            fee = extraSegments * EXTRA_DISTANCE_FEE;
-          }
-        } else {
-          fee = calculateDeliveryFeeByDistance(dist);
-        }
-
-        setTempOrderInfo(prev => ({ ...prev, deliveryFee: fee, distance: dist, isCalculating: false }));
-      } else {
-        const fallbackFee = productsTotalValue >= FREE_DELIVERY_THRESHOLD ? 0 : BASE_DELIVERY_FEE;
-        setTempOrderInfo(prev => ({ ...prev, deliveryFee: fallbackFee, distance: null, isCalculating: false }));
-      }
-    } catch {
-      setTempOrderInfo(prev => ({ ...prev, deliveryFee: productsTotalValue >= FREE_DELIVERY_THRESHOLD ? 0 : BASE_DELIVERY_FEE, distance: null, isCalculating: false }));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (tempOrderInfo.deliveryOption === "delivery" && tempOrderInfo.deliveryAddress && tempOrderInfo.deliveryAddress.trim().length > 5) {
-      if (debounceTimeoutRef.current) clearTimeout(debounceTimeoutRef.current);
-      debounceTimeoutRef.current = setTimeout(() => {
-        updateDeliveryFee(tempOrderInfo.deliveryAddress, productsTotal);
-      }, 1500);
-    } else if (tempOrderInfo.deliveryOption === "pickup") {
-      setTempOrderInfo(prev => ({ ...prev, deliveryFee: 0, distance: null }));
-    }
-    return () => { if (debounceTimeoutRef.current) clearTimeout(debounceTimeoutRef.current); };
-  }, [tempOrderInfo.deliveryAddress, tempOrderInfo.deliveryOption, productsTotal, updateDeliveryFee]);
 
   const toggleItemExpand = (itemId: string) => {
     setExpandedItems(prev => ({ ...prev, [itemId]: !prev[itemId] }));
@@ -551,7 +477,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
         label: t('deliveryFee') || "Առաքման վճար",
         value: `${info.deliveryFee} ${t('currency')}`
       });
-    } else if (info.deliveryOption === "delivery" && info.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD) {
+    } else if (info.deliveryOption === "delivery" && deliveryReady && info.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD) {
       details.push({
         emoji: "🎉",
         label: t('deliveryFee') || "Առաքման վճար",
@@ -638,7 +564,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
         message += `▸ 📍 ${t('deliveryAddress') || "Հասցե"}: ${tempOrderInfo.deliveryAddress || t('notSpecified') || "նշված չէ"}\n`;
         if (tempOrderInfo.deliveryFee > 0) {
           message += `▸ 💰 ${t('deliveryFee') || "Առաքման վճար"}: ${tempOrderInfo.deliveryFee} ${t('currency')}\n`;
-        } else if (tempOrderInfo.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD) {
+        } else if (deliveryReady && tempOrderInfo.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD) {
           message += `▸ 💰 ${t('deliveryFee') || "Առաքման վճար"}: ${t('free') || "Անվճար"}\n`;
         }
       } else {
@@ -671,7 +597,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   const handleOrderClick = () => {
     const isPhoneValid = tempOrderInfo.phoneNumber.trim() !== "";
     const isDateValid = digitalOnly || tempOrderInfo.deliveryDate !== "";
-    const isAddressValid = tempOrderInfo.deliveryOption === "pickup" || tempOrderInfo.deliveryAddress.trim() !== "";
+    const isAddressValid = deliveryReady;
 
     setCheckoutError("");
     setMessengerLink(null);
@@ -695,12 +621,13 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
 
   const handleDeliveryFormSubmit = () => {
     const isValid = tempOrderInfo.phoneNumber.trim() !== "" && (digitalOnly || tempOrderInfo.deliveryDate !== "");
-    if (isValid && isEmailValid) {
+    if (isValid && isEmailValid && deliveryReady) {
       setShowDeliveryForm(false);
     }
   };
 
   const handleTempOrderChange = (field: keyof TempOrderInfo, value: string) => {
+    if (field === "deliveryAddress" || field === "deliveryOption") retryDelivery(n => n + 1);
     setTempOrderInfo(prev => ({ ...prev, [field]: value }));
   };
 
@@ -708,12 +635,12 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
     const info = tempOrderInfo;
     if (!info.phoneNumber.trim() || !isEmailValid) return false;
     if (!digitalOnly && !info.deliveryDate) return false;
-    if (info.deliveryOption === "delivery" && !info.deliveryAddress.trim()) return false;
+    if (!deliveryReady) return false;
     return true;
   };
 
   const redirectToMessenger = async (platform:"whatsapp"|"telegram") => {
-    if(orderLock.current)return;
+    if(orderLock.current || !deliveryReady)return;
     orderLock.current=true;setRecordingOrder(true);setMessengerLink(null);setCheckoutError("");
     try {
       let message=buildOrderMessage(platform);
@@ -1136,26 +1063,31 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                               <MapPin className="w-5 h-5" />
                               {t('deliveryAddress')}
                             </p>
-                            <textarea
-                              value={tempOrderInfo.deliveryAddress}
-                              onChange={(e) => handleTempOrderChange("deliveryAddress", e.target.value)}
-                              placeholder={t('placeholder') || "քաղաք, փողոց, տուն"}
-                              rows={3}
-                              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-[#69429a] focus:ring-1 focus:ring-[#69429a] resize-none border-gray-300"
-                              required
-                            />
-                            {tempOrderInfo.deliveryAddress && tempOrderInfo.deliveryAddress.trim().length > 5 && (
+                            <AddressSearch value={draft.deliveryAddress} label={t("deliveryAddress")}
+                              placeholder={t("placeholder") || "քաղաք, փողոց, տուն"}
+                              onChange={(value, option) => {
+                                setSelection(option);
+                                handleTempOrderChange("deliveryAddress", value);
+                              }} />
+                            {(address.length > 0 || point) && (
                               <div className="mt-2">
-                                {tempOrderInfo.isCalculating ? (
+                                {needsStreet ? (
+                                  <p className="text-sm text-gray-500">{t("completeDeliveryAddress")}</p>
+                                ) : tempOrderInfo.isCalculating ? (
                                   <div className="p-2 bg-gray-50 rounded-lg">
                                     <p className="text-xs text-gray-500">⏳ {t('calculatingDistance') || "Հաշվարկում ենք հեռավորությունը..."}</p>
                                   </div>
-                                ) : tempOrderInfo.distance !== null && (
+                                ) : tempOrderInfo.distance === null ? (
+                                  <div role="alert" className="text-sm text-red-700">
+                                    {t("deliveryLookupError")}
+                                    {(searchable || point) && <button type="button" className="ml-2 underline" onClick={() => retryDelivery(n => n + 1)}>{t("retryDelivery")}</button>}
+                                  </div>
+                                ) : (
                                   <div className="p-2 bg-blue-50 rounded-lg border border-blue-100">
                                     <p className="text-xs text-blue-700">
                                       🚚 {t('deliveryFee')}: {tempOrderInfo.deliveryFee} {t('currency')}
                                       {tempOrderInfo.distance && (
-                                        <span className="text-gray-500 ml-1">(~{Math.round(tempOrderInfo.distance)} կմ)</span>
+                                        <span className="text-gray-500 ml-1">(~{tempOrderInfo.distance.toFixed(1)} կմ)</span>
                                       )}
                                     </p>
                                     {productsTotal >= FREE_DELIVERY_THRESHOLD && tempOrderInfo.distance <= FREE_DELIVERY_MAX_DISTANCE && (
@@ -1332,7 +1264,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                       <span className="font-medium">{tempOrderInfo.deliveryFee} {t('currency')}</span>
                     </div>
                   )}
-                  {tempOrderInfo.deliveryOption === "delivery" && tempOrderInfo.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD && (
+                  {tempOrderInfo.deliveryOption === "delivery" && deliveryReady && tempOrderInfo.deliveryFee === 0 && productsTotal >= FREE_DELIVERY_THRESHOLD && (
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-600">{t('deliveryFee')}</span>
                       <span className="font-medium text-green-600">{t('free')}</span>
@@ -1342,7 +1274,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
                     <div className="flex justify-between items-center">
                       <span className="font-semibold text-gray-700">{t('total')}</span>
                       {giftAmount>0&&<span className="text-sm text-green-700">🎁 −{giftAmount} AMD</span>}
-                      <span className="text-2xl font-bold text-[#69429a]">{effectiveTotal} {t('currency')}</span>
+                      <span className="text-2xl font-bold text-[#69429a]">{deliveryReady ? `${effectiveTotal} ${t('currency')}` : "—"}</span>
                     </div>
                   </div>
                 </div>

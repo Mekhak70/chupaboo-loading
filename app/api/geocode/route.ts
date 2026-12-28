@@ -1,33 +1,26 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { drivingDistance, distanceToPoint } from "@/lib/delivery";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get('q');
-  
-  if (!query) {
-    return NextResponse.json({ error: 'Missing query parameter' }, { status: 400 });
-  }
-  
-  try {
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`,
-      {
-        headers: {
-          'User-Agent': 'ChupabooApp/1.0',
-          'Accept': 'application/json'
-        },
-        next: { revalidate: 3600 } // Cache for 1 hour
-      }
-    );
-    
-    if (!response.ok) {
-      return NextResponse.json({ error: 'Geocoding failed' }, { status: response.status });
+  const params = new URL(request.url).searchParams;
+  if (params.has("lat") || params.has("lon")) {
+    try {
+      const distance = await distanceToPoint(Number(params.get("lat")), Number(params.get("lon")));
+      if (distance > 500) throw Error("OUT_OF_RANGE");
+      return NextResponse.json({ distance });
+    } catch {
+      return NextResponse.json({ error: "DISTANCE_UNAVAILABLE" }, { status: 422 });
     }
-    
-    const data = await response.json();
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Geocoding proxy error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+  const address = params.get("q")?.trim();
+  if (!address || address.length < 3 || address.length > 500) {
+    return NextResponse.json({ error: "INVALID_ADDRESS" }, { status: 400 });
+  }
+  try {
+    const distance = await drivingDistance(address);
+    if (distance > 500) throw Error("OUT_OF_RANGE");
+    return NextResponse.json({ distance });
+  } catch {
+    return NextResponse.json({ error: "DISTANCE_UNAVAILABLE" }, { status: 422 });
   }
 }

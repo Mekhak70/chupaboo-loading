@@ -9,15 +9,7 @@ export const uuid = (value: unknown): value is string =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
   );
-export function deliveryFee(total: number, distance: number) {
-  if (!Number.isFinite(distance) || distance < 0 || distance > 500)
-    throw Error("Առաքման հեռավորությունը չի որոշվել։");
-  return total >= 20000
-    ? distance <= 10
-      ? 0
-      : Math.ceil((distance - 10) / 7) * 500
-    : 1000 + Math.max(0, Math.ceil((distance - 7) / 7)) * 500;
-}
+export { deliveryFee, drivingDistance } from "./delivery";
 export function validateOptions(row: Record<string, unknown>, raw: any) {
   if(row.product_kind==="LAYERED_CAKE"){
     if(!raw||!Array.isArray(raw.layers))throw Error("Ընտրիր տորթի շերտերը։");
@@ -142,35 +134,4 @@ export function validateDelivery(d: any, available: boolean) {
     phoneNumber: d.phoneNumber.trim(),
     paymentMethod: d.paymentMethod,
   };
-}
-export async function drivingDistance(address: string): Promise<number> {
-  const target = new URL("https://nominatim.openstreetmap.org/search");
-  target.searchParams.set("q", address);
-  target.searchParams.set("format", "json");
-  target.searchParams.set("countrycodes", "am");
-  target.searchParams.set("limit", "1");
-  const geocode = await fetch(target, {
-    headers: { "User-Agent": "ChupabooMobile/1.0 (https://www.chupaboo.com)" },
-    signal: AbortSignal.timeout(10000),
-    next: { revalidate: 86400 },
-  });
-  if (!geocode.ok) throw Error("Հասցեի որոնումը ժամանակավորապես հասանելի չէ։");
-  const places = await geocode.json();
-  const lat = Number(places[0]?.lat),
-    lon = Number(places[0]?.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon))
-    throw Error("Հասցեն չի գտնվել։ Նշիր քաղաքը և փողոցի անունը։");
-  const route = await fetch(
-    `https://router.project-osrm.org/route/v1/driving/44.488427,40.195059;${lon},${lat}?overview=false`,
-    { signal: AbortSignal.timeout(10000), next: { revalidate: 86400 } },
-  );
-  if (!route.ok)
-    throw Error(
-      "Երթուղին չի հաշվարկվել։ Փորձիր կրկին կամ ընտրիր ինքնուրույն վերցնելը։",
-    );
-  const result = await route.json();
-  const distance = Number(result.routes?.[0]?.distance) / 1000;
-  if (result.code !== "Ok" || !Number.isFinite(distance) || distance <= 0)
-    throw Error("Երթուղին չի հաշվարկվել։");
-  return distance;
 }
