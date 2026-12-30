@@ -483,7 +483,6 @@ export default function HolidayBox() {
                       className={`flex min-w-0 items-center rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-2 ${cookies ? "flex-col gap-1 text-center sm:flex-row sm:gap-3 sm:text-left" : "gap-3"} ${kind === "extra" && !cookies ? "col-span-full" : ""}`}
                     >
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f2edf6] sm:h-9 sm:w-9">
-  
                         {product?.image ? (
                           <img
                             src={product.image}
