@@ -33,7 +33,7 @@ export async function POST(request:NextRequest){try{
  const rows=ids.length?await db<Record<string,unknown>[]>(`catalog_products?select=*&id=in.(${ids.join(',')})`):[];
  // Whole boxes have a fixed recipe price and no catalog UUID.
  for(const item of catalogItems){
-  if(!isUuid(item.id))rows.push({id:item.id,section:'holiday-box',is_active:true,name:`Ամանորյա սեթ — ${String(item.id).startsWith('holiday-box-large-')?'Մեծ':String(item.id).startsWith('holiday-box-cookies-')?'Փոքր՝ թխվածքաբլիթներով':'Փոքր՝ դասական'} · ${item.ingredient}`,price:0});
+  if(!isUuid(item.id))rows.push({id:item.id,section:'holiday-box',is_active:true,name:`Ամանորյա սեթ — ${String(item.id).startsWith('holiday-box-large-')?'Մեծ':String(item.id).startsWith('holiday-box-cookies-')?'Փոքր՝ մինի տոնական տորթերով':'Փոքր՝ դասական'} · ${item.ingredient}`,price:0});
  }
  let priced;try{priced=priceGiftCart(rows,catalogItems);}catch{throw new GiftError('CATALOG_CHANGED');}
  let ci=0,vi=0;

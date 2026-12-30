@@ -38,8 +38,8 @@ const BOX_KINDS: Kind[] = [
 
 const copy = {
   hy: {
-    classic: "Դասական", cookies: "Թխվածքաբլիթներով",
-    size: "Ընտրիր բոքսի չափը", small: "Փոքր բոքս", large: "Մեծ բոքս", extra: "Տոնական թխվածքաբլիթներ",
+    classic: "Դասական", cookies: "Մինի տոնական տորթերով",
+    size: "Ընտրիր բոքսի չափը", small: "Փոքր բոքս", large: "Մեծ բոքս", extra: "Տոնական մինի տորթեր",
     title: "Ամանորյա սեթ",
     intro: "Տոնական հյուրասիրություններ քո շան համար։",
     composition: "Բոքսի բաղադրությունը",
@@ -61,8 +61,8 @@ const copy = {
     meats: ["Հավ", "Տավար", "Գառ", "Հնդկահավ", "Սաղմոն"],
   },
   en: {
-    classic: "Classic", cookies: "With cookies",
-    size: "Choose a box size", small: "Small box", large: "Large box", extra: "Festive cookies",
+    classic: "Classic", cookies: "With festive mini cakes",
+    size: "Choose a box size", small: "Small box", large: "Large box", extra: "Festive mini cakes",
     title: "New Year Party Box",
     intro: "Festive treats for your dog.",
     composition: "What's inside",
@@ -84,8 +84,8 @@ const copy = {
     meats: ["Chicken", "Beef", "Lamb", "Turkey", "Salmon"],
   },
   ru: {
-    classic: "Классический", cookies: "С печеньем",
-    size: "Выберите размер бокса", small: "Маленький бокс", large: "Большой бокс", extra: "Праздничное печенье",
+    classic: "Классический", cookies: "С праздничными мини-тортами",
+    size: "Выберите размер бокса", small: "Маленький бокс", large: "Большой бокс", extra: "Праздничные мини-торты",
     title: "Новогодний бокс",
     intro: "Праздничные угощения для вашей собаки.",
     composition: "Состав бокса",
@@ -107,8 +107,8 @@ const copy = {
     meats: ["Курица", "Говядина", "Баранина", "Индейка", "Лосось"],
   },
   pl: {
-    classic: "Klasyczny", cookies: "Z ciasteczkami",
-    size: "Wybierz rozmiar zestawu", small: "Mały zestaw", large: "Duży zestaw", extra: "Świąteczne ciasteczka",
+    classic: "Klasyczny", cookies: "Ze świątecznymi minitorcikami",
+    size: "Wybierz rozmiar zestawu", small: "Mały zestaw", large: "Duży zestaw", extra: "Świąteczne minitorciki",
     title: "Świąteczny box",
     intro: "Świąteczne przysmaki dla Twojego psa.",
     composition: "Zawartość boxu",
@@ -274,6 +274,7 @@ export default function HolidayBox() {
 
   // Բոքսի ֆիքսված բաղադրությունը
   const kinds: Kind[] = cookies ? ["blinchiks"] : BOX_KINDS;
+  const contents: (Kind | "extra")[] = cookies || size === "large" ? [...kinds, "extra"] : kinds;
   const boxProducts = kinds.map((kind) =>
     products.find((product) => product.kind === kind)
   ).filter((product): product is Product => !!product);
@@ -467,9 +468,9 @@ export default function HolidayBox() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+              <div className={`grid gap-2 ${cookies ? "grid-cols-2" : "grid-cols-1 min-[380px]:grid-cols-2"}`}>
   
-                {kinds.map((kind) => {
+                {contents.map((kind) => {
                   const product = boxProducts.find(
                     (item) => item.kind === kind
                   );
@@ -477,7 +478,7 @@ export default function HolidayBox() {
                   return (
                     <article
                       key={kind}
-                      className="flex items-center gap-3 rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-2 sm:p-2"
+                      className={`flex min-w-0 items-center rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-2 ${cookies ? "flex-col gap-1 text-center sm:flex-row sm:gap-3 sm:text-left" : "gap-3"} ${kind === "extra" && !cookies ? "col-span-full" : ""}`}
                     >
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f2edf6] sm:h-9 sm:w-9">
   
@@ -489,7 +490,7 @@ export default function HolidayBox() {
                           />
                         ) : (
                           <span className="text-3xl">
-                            {icons[kind]}
+                            {kind === "extra" ? "🧁" : icons[kind]}
                           </span>
                         )}
   
@@ -500,7 +501,7 @@ export default function HolidayBox() {
                           {t[kind]}
                         </h3>
   
-                        {!product && (
+                        {kind !== "extra" && !product && (
                           <p className="mt-1 text-[10px] text-red-500">
                             {t.unavailable}
                           </p>
@@ -509,11 +510,7 @@ export default function HolidayBox() {
                     </article>
                   );
                 })}
-                {(cookies || size === "large") && (
-                  <div className="col-span-full rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-3 text-sm font-bold">
-                    🍪 {t.extra}
-                  </div>
-                )}
+
               </div>
             )}
           </div>
