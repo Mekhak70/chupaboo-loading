@@ -1,3 +1,4 @@
+import {holidayBoxId} from "@/lib/holiday-box";
 import {giftCardPurchasePrice} from "@/lib/gift-card-purchase";
 import {NextRequest} from 'next/server';
 import {body,clientKey,credentials,db,failure,GiftError,isUuid,response,rpc} from '@/lib/gift-cards/server';
@@ -16,8 +17,11 @@ export async function POST(request:NextRequest){try{
   if(isUuid(item.id)){catalogItems.push(item);continue;}
   if(item.options?.holidayBox===true){
    const meat=item.options.selectedAnimal;
-   if(typeof meat!=='string'||item.id!==`holiday-box-${meat}`)throw new GiftError('CATALOG_CHANGED');
-   catalogItems.push({id:item.id,quantity:item.quantity,ingredient:meat,options:{holidayBox:true,selectedAnimal:meat}});
+   const size=item.options.holidaySize ?? 'small';
+   const cookies=item.options.holidayVariant==='cookies';
+   if(item.options.holidayVariant!==undefined&&(!cookies||size!=='small'))throw new GiftError('CATALOG_CHANGED');
+   if((size!=='small'&&size!=='large')||typeof meat!=='string'||item.id!==holidayBoxId(meat,size,cookies))throw new GiftError('CATALOG_CHANGED');
+   catalogItems.push({id:item.id,quantity:item.quantity,ingredient:meat,options:{holidayBox:true,holidaySize:size,...(cookies?{holidayVariant:"cookies"}:{}),selectedAnimal:meat}});
    continue;
   }
   const amount=item.options?.amount;
@@ -29,7 +33,7 @@ export async function POST(request:NextRequest){try{
  const rows=ids.length?await db<Record<string,unknown>[]>(`catalog_products?select=*&id=in.(${ids.join(',')})`):[];
  // Whole boxes have a fixed recipe price and no catalog UUID.
  for(const item of catalogItems){
-  if(!isUuid(item.id))rows.push({id:item.id,section:'holiday-box',is_active:true,name:`Ամանորյա սեթ — ${item.ingredient}`,price:0});
+  if(!isUuid(item.id))rows.push({id:item.id,section:'holiday-box',is_active:true,name:`Ամանորյա սեթ — ${String(item.id).startsWith('holiday-box-large-')?'Մեծ':String(item.id).startsWith('holiday-box-cookies-')?'Փոքր՝ թխվածքաբլիթներով':'Փոքր՝ դասական'} · ${item.ingredient}`,price:0});
  }
  let priced;try{priced=priceGiftCart(rows,catalogItems);}catch{throw new GiftError('CATALOG_CHANGED');}
  let ci=0,vi=0;

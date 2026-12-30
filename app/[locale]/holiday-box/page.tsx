@@ -7,11 +7,13 @@ import { useCart } from "@/components/cart-context";
 import { CartDrawer } from "@/components/CartDrawer";
 import { supabase } from "@/lib/supabase";
 import {
-  holidayBoxPrice,
+  holidayBoxPrice, holidayBoxId, type HolidaySize,
   HOLIDAY_MEATS,
 } from "@/lib/holiday-box";
 import { Gift, ShoppingBag } from "lucide-react";
-import holidaybox from "@/public/holiday-box.png";
+import largeBox from "@/public/holiday-box-large.jpg";
+import cookieBox from "@/public/holiday-box-cookies.jpg";
+import smallBox from "@/public/holiday-box.png";
 import partyShop from "@/public/new-year-set.png";
 
 
@@ -36,6 +38,8 @@ const BOX_KINDS: Kind[] = [
 
 const copy = {
   hy: {
+    classic: "Դասական", cookies: "Թխվածքաբլիթներով",
+    size: "Ընտրիր բոքսի չափը", small: "Փոքր բոքս", large: "Մեծ բոքս", extra: "Տոնական թխվածքաբլիթներ",
     title: "Ամանորյա սեթ",
     intro: "Տոնական հյուրասիրություններ քո շան համար։",
     composition: "Բոքսի բաղադրությունը",
@@ -53,9 +57,12 @@ const copy = {
     unavailable: "Ժամանակավորապես առկա չէ",
     included: "4 տեսակի հյուրասիրություն",
     currency: "֏",
+    vegetables: "Գազար և դդում",
     meats: ["Հավ", "Տավար", "Գառ", "Հնդկահավ", "Սաղմոն"],
   },
   en: {
+    classic: "Classic", cookies: "With cookies",
+    size: "Choose a box size", small: "Small box", large: "Large box", extra: "Festive cookies",
     title: "New Year Party Box",
     intro: "Festive treats for your dog.",
     composition: "What's inside",
@@ -73,9 +80,12 @@ const copy = {
     unavailable: "Temporarily unavailable",
     included: "4 festive treats",
     currency: "AMD",
+    vegetables: "Carrot and pumpkin",
     meats: ["Chicken", "Beef", "Lamb", "Turkey", "Salmon"],
   },
   ru: {
+    classic: "Классический", cookies: "С печеньем",
+    size: "Выберите размер бокса", small: "Маленький бокс", large: "Большой бокс", extra: "Праздничное печенье",
     title: "Новогодний бокс",
     intro: "Праздничные угощения для вашей собаки.",
     composition: "Состав бокса",
@@ -93,9 +103,12 @@ const copy = {
     unavailable: "Временно нет в наличии",
     included: "4 вида угощений",
     currency: "AMD",
+    vegetables: "Морковь и тыква",
     meats: ["Курица", "Говядина", "Баранина", "Индейка", "Лосось"],
   },
   pl: {
+    classic: "Klasyczny", cookies: "Z ciasteczkami",
+    size: "Wybierz rozmiar zestawu", small: "Mały zestaw", large: "Duży zestaw", extra: "Świąteczne ciasteczka",
     title: "Świąteczny box",
     intro: "Świąteczne przysmaki dla Twojego psa.",
     composition: "Zawartość boxu",
@@ -113,6 +126,7 @@ const copy = {
     unavailable: "Chwilowo niedostępny",
     included: "4 rodzaje przysmaków",
     currency: "AMD",
+    vegetables: "Marchew i dynia",
     meats: ["Kurczak", "Wołowina", "Jagnięcina", "Indyk", "Łosoś"],
   },
 };
@@ -163,6 +177,12 @@ export default function HolidayBox() {
 
   const t = copy[language];
 
+  const [size, setSize] = useState<HolidaySize>("small");
+  const [smallVariant, setSmallVariant] = useState<"classic" | "cookies">("classic");
+  const cookies = size === "small" && smallVariant === "cookies";
+  const smallPhoto = smallVariant === "cookies" ? cookieBox : smallBox;
+  const holidaybox = size === "large" ? largeBox : smallPhoto;
+  const boxLabel = size === "large" ? t.large : `${t.small} · ${t[smallVariant]}`;
   const [meat, setMeat] = useState("CHICKEN");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -253,17 +273,18 @@ export default function HolidayBox() {
   }, [retry]);
 
   // Բոքսի ֆիքսված բաղադրությունը
-  const boxProducts = BOX_KINDS.map((kind) =>
+  const kinds: Kind[] = cookies ? ["blinchiks"] : BOX_KINDS;
+  const boxProducts = kinds.map((kind) =>
     products.find((product) => product.kind === kind)
   ).filter((product): product is Product => !!product);
 
   const isAvailable =
-    boxProducts.length === BOX_KINDS.length &&
+    boxProducts.length === kinds.length &&
     !loading &&
     !error;
 
   // Գինը փոխվում է ըստ ընտրված մսի տեսակի
-  const total = holidayBoxPrice(meat);
+  const total = holidayBoxPrice(meat, size);
 
   const selectedMeatLabel =
     t.meats[HOLIDAY_MEATS.findIndex((key) => key === meat)];
@@ -275,14 +296,16 @@ export default function HolidayBox() {
     if (!isAvailable) return;
 
     addToCart({
-      id: `holiday-box-${meat}`,
-      name: `${t.box} — ${selectedMeatLabel}`,
+      id: holidayBoxId(meat, size, cookies),
+      name: `${t.box} — ${boxLabel} · ${selectedMeatLabel}`,
       image: holidaybox.src,
       price: total,
       quantity: 1,
       ingredient: meat,
       options: {
         holidayBox: true,
+        holidaySize: size,
+        ...(cookies ? { holidayVariant: "cookies" } : {}),
         selectedAnimal: meat,
       },
     });
@@ -331,17 +354,54 @@ export default function HolidayBox() {
           </h1>
           
           <div className="mb-1 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#ffe500]">
-            <Gift size={17} /> CHUPABOO · {t.included}
+            <Gift size={17} /> CHUPABOO · {t[size]}
           </div>
           <p className="mt-1 text-xs text-white/85 sm:text-sm">{t.intro}</p>
         </header>
+        <fieldset className="mx-auto mb-4 w-full max-w-[520px]">
+          <legend className="mb-2 w-full text-center text-sm font-bold text-white">{t.size}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["small", "large"] as const).map((key) => (
+              <button key={key} type="button" aria-pressed={size === key}
+                onClick={() => setSize(key)}
+                className={`flex items-center gap-2 rounded-2xl border-2 p-2 text-left transition-colors sm:gap-3 ${size === key
+                  ? "border-[#ffe500] bg-white text-[#603585] shadow-lg"
+                  : "border-white/40 bg-white/10 text-white hover:bg-white/20"}`}>
+                <img src={(key === "large" ? largeBox : smallPhoto).src} alt="" className="h-14 w-11 shrink-0 rounded-lg object-cover sm:h-16 sm:w-14" />
+                <span className="text-xs font-bold sm:text-base">{t[key]}
+                  <span className="mt-1 block font-black tabular-nums">{money(holidayBoxPrice(meat, key))}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {size === "small" && (
+            <div role="group" aria-label={t.small} className="mt-2 flex gap-1 rounded-2xl bg-white/15 p-1">
+              {(["classic", "cookies"] as const).map(variant => (
+                <button key={variant} type="button" aria-pressed={smallVariant === variant}
+                  onClick={() => setSmallVariant(variant)}
+                  className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl p-2 text-xs font-bold sm:flex-row sm:gap-3 sm:text-sm ${smallVariant === variant ? "bg-white text-[#603585] shadow" : "text-white hover:bg-white/10"}`}>
+                  <img src={(variant === "cookies" ? cookieBox : smallBox).src} alt="" className="h-14 w-12 rounded-lg object-cover" />
+                  <span className="max-w-full break-words">{t[variant]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </fieldset>
         <div className="grid items-stretch gap-4 lg:grid-cols-2 lg:gap-5 lg:mx-auto lg:w-full lg:max-w-[960px]">
           <section className="mx-auto flex w-full min-w-0 max-w-[480px] lg:max-w-none">
             <figure className="flex w-full flex-col overflow-hidden rounded-[28px] bg-[#69429a] p-2 shadow-2xl sm:p-2">
               <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] lg:min-h-[240px]">
-              <img src={holidaybox.src} alt={t.title} width={holidaybox.width} height={holidaybox.height} className="block h-auto w-full rounded-[20px] lg:absolute lg:inset-0 lg:h-full lg:object-contain" />
+                <div className="flex items-center justify-center lg:absolute lg:inset-0">
+                  <img
+                    src={holidaybox.src}
+                    alt={boxLabel}
+                    width={holidaybox.width}
+                    height={holidaybox.height}
+                    className="block h-auto w-full rounded-[20px] lg:max-h-full lg:w-auto lg:max-w-full"
+                  />
+                </div>
               </div>
-              <figcaption className="px-3 py-2 text-center text-xs font-bold text-white sm:text-sm">CHUPABOO · New Year Party Box</figcaption>
+              <figcaption className="px-3 py-2 text-center text-xs font-bold text-white sm:text-sm">{t.box} · {boxLabel}</figcaption>
             </figure>
           </section>
           <section className="flex min-w-0 flex-col rounded-[28px] bg-white p-4 text-[#69429a] shadow-2xl sm:p-4">
@@ -372,9 +432,11 @@ export default function HolidayBox() {
                   }`}
                 >
                   {t.meats[index]}
-  
+                  <span className="mt-1 block text-xs font-medium">
+                    {t.vegetables}
+                  </span>
                   <span className="mt-1 block text-xs font-medium opacity-80">
-                    {money(holidayBoxPrice(key))}
+                    {money(holidayBoxPrice(key, size))}
                   </span>
                 </button>
               ))}
@@ -407,7 +469,7 @@ export default function HolidayBox() {
             ) : (
               <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
   
-                {BOX_KINDS.map((kind) => {
+                {kinds.map((kind) => {
                   const product = boxProducts.find(
                     (item) => item.kind === kind
                   );
@@ -447,7 +509,11 @@ export default function HolidayBox() {
                     </article>
                   );
                 })}
-  
+                {(cookies || size === "large") && (
+                  <div className="col-span-full rounded-2xl border border-[#eae1f0] bg-[#fcfafc] p-3 text-sm font-bold">
+                    🍪 {t.extra}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -467,7 +533,7 @@ export default function HolidayBox() {
                 </h3>
   
                 <p className="mt-1 text-xs text-[#69429a]/70">
-                  {t.included} · {selectedMeatLabel}
+                  {boxLabel} · {selectedMeatLabel} · {t.vegetables}
                 </p>
               </div>
             </div>

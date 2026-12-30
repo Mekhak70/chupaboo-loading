@@ -31,12 +31,24 @@ const req=(data,auth=false,origin='http://localhost:3000')=>new NextRequest('htt
  const boxes={code:'ՄՈԾԻ',items:[box]};
  const preview=await (await checkout.POST(req(boxes))).json();
  assert.equal(preview.total,14400);assert.equal(preview.discount,1600);
- assert.equal((await checkout.POST(req({...payload,...boxes,expectedTotal:14400}))).status,200);
+ for(const deliveryDate of ['2026-12-30','2026-12-31']){
+   const res=await checkout.POST(req({...payload,...boxes,expectedTotal:14400,delivery:{...payload.delivery,deliveryDate}}));
+   assert.equal(res.status,200);
+ }
  assert.equal(rpcArgs.p_payload.items[0].price,7200);
  assert.equal((await checkout.POST(req({...boxes,items:[{...box,id:'holiday-box-LAMB'}]}))).status,400);
  const combined=await (await checkout.POST(req({...boxes,items:[box,...data.items,box]}))).json();
  assert.deepEqual(combined.items.map(item=>item.price),[7200,4500,7200]);
  assert.equal(combined.total,37800);
+ const large={...box,id:'holiday-box-large-CHICKEN',quantity:1,options:{holidayBox:true,holidaySize:'large',selectedAnimal:'CHICKEN'}};
+ const sizes=await (await checkout.POST(req({...boxes,items:[box,large]}))).json();
+ assert.deepEqual(sizes.items.map(item=>item.price),[7200,11700]);
+ assert.equal((await checkout.POST(req({...boxes,items:[{...large,id:'holiday-box-CHICKEN'}]}))).status,400);
+ const cookies={...box,id:'holiday-box-cookies-BEEF',options:{...box.options,holidayVariant:'cookies',holidaySize:'small'}};
+ const variants=await (await checkout.POST(req({...boxes,items:[box,cookies,large]}))).json();
+ assert.deepEqual(variants.items.map(item=>item.price),[7200,7200,11700]);
+ assert.equal(variants.items[1].options.holidayVariant,'cookies');
+ assert.equal((await checkout.POST(req({...boxes,items:[{...cookies,id:box.id}]}))).status,400);
  console.log('PASS holiday box quote and submission');
  console.log('PASS API auth, origin, server repricing, forged percent/price rejection, stale total, pickup fee, used code, idempotent retry, gift-card exclusion');
 })().catch(e=>{console.error(e);process.exitCode=1;});

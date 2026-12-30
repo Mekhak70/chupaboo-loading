@@ -28,7 +28,11 @@ export function priceGiftCart(rows:Record<string,unknown>[],items:Record<string,
     price=calculateCatalogDonutBoxPrice(cake,options.donuts as CakeConfiguration[],String(options.designType||"") as CakeConfiguration["designType"]);
    }else {validateRecipe(options as unknown as CakeConfiguration,cake);price=calculateCatalogCakePrice(cake,options as unknown as CakeConfiguration);}
   }
-  if(row.section==="holiday-box")price=holidayBoxPrice(String(options.selectedAnimal));
+  if(row.section==="holiday-box"){
+   const size=options.holidaySize;
+   if(size!==undefined && size!=="small" && size!=="large")throw Error("INVALID_OPTIONS");
+   price=holidayBoxPrice(String(options.selectedAnimal),size);
+  }
   else if(options.holidayBox===true){if(row.section!=="available"||!String(row.ingredients).startsWith("holiday-box:"))throw Error("INVALID_OPTIONS");price=holidayBoxPrice(String(options.selectedAnimal))/4;}
   else if(row.section==="available"){if(options.designType==="CUSTOM_PHOTO")price+=5000;if(options.creamType==="PLANTBASEDMILK")price+=row.cake_size==="MINI"?1000:2000;}
   if(!Number.isFinite(price)||price<0)throw Error("INVALID_PRICE");

@@ -1,4 +1,5 @@
 "use client";
+import { allowsSameDay, orderDate } from "@/lib/order-dates";
 import { AddressSearch, type AddressOption } from "./address-search";
 import { deliveryFee as calculateDeliveryFee } from "@/lib/delivery";
 import {PromoCodeRedeem,type PromoPayment} from "@/components/promo-code-redeem";
@@ -91,9 +92,7 @@ interface TempOrderInfo {
 }
 
 function getMaxDate() {
-  const maxDate = new Date();
-  maxDate.setDate(maxDate.getDate() + 30);
-  return maxDate.toISOString().split("T")[0];
+  return orderDate(30);
 }
 
 const getDiscountPercentForPartyShop = (cakePrice: number): number => {
@@ -124,38 +123,15 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   console.log(cart, "cart");
   const cartScrollRef = useRef<HTMLDivElement>(null);
 
-  // ========== AVAILABLE CHECK ==========
-  // Եթե զամբյուղում կա որևէ ապրանք ingredient-ով (Available բաժնից), ապա հնարավոր է նույն օրվա պատվեր
-  const available = cart.some((item) => !!item.ingredient);
-
-  // ========== GET TODAY DATE (կախված available-ից) ==========
-  const getTodayDate = useCallback(() => {
-    const today = new Date();
-    if (available) {
-      return today.toISOString().split("T")[0];
-    } else {
-      today.setDate(today.getDate() + 1);
-      return today.toISOString().split("T")[0];
-    }
-  }, [available]);
-
-  // ========== GET MIN DATE (կախված available-ից) ==========
-  const getMinDate = useCallback(() => {
-    const today = new Date();
-    if (available) {
-      return today.toISOString().split("T")[0];
-    } else {
-      today.setDate(today.getDate() + 1);
-      return today.toISOString().split("T")[0];
-    }
-  }, [available]);
+  const available = allowsSameDay(cart);
+  const getMinDate = useCallback(() => orderDate(available ? 0 : 1), [available]);
 
   const [storedOrderInfo, setTempOrderInfo] = useState<TempOrderInfo>({
     email: "",
     phoneNumber: "",
     deliveryOption: "delivery",
     deliveryAddress: "",
-    deliveryDate: getTodayDate(),
+    deliveryDate: getMinDate(),
     deliveryTime: "",
     paymentMethod: "cash",
     deliveryFee: 0,
@@ -190,9 +166,9 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   useEffect(() => {
     setTempOrderInfo(prev => ({
       ...prev,
-      deliveryDate: getTodayDate(),
+      deliveryDate: getMinDate(),
     }));
-  }, [available, getTodayDate]);
+  }, [available, getMinDate]);
 
 
 
@@ -695,12 +671,8 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   // ========== GET AVAILABLE TIME SLOTS (կախված available-ից) ==========
   const getAvailableTimeSlots = () => {
     const selectedDate = tempOrderInfo.deliveryDate;
-    const today = new Date().toISOString().split('T')[0];
-    const isToday = selectedDate === today;
-
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowDate = tomorrow.toISOString().split("T")[0];
+    const isToday = selectedDate === orderDate();
+    const tomorrowDate = orderDate(1);
     const isTomorrow = selectedDate === tomorrowDate;
 
     // ✅ Եթե ընտրված է այսօր կամ վաղը և ժամը 21:00-ից հետո
@@ -726,15 +698,7 @@ export function CartDrawer({ isOpen, onClose, orderInfo: propOrderInfo }: CartDr
   // ========== HANDLE DATE CHANGE (հաշվի առնելով available-ը) ==========
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedDate = e.target.value;
-    const today = new Date();
-    let minDate: string;
-
-    if (available) {
-      minDate = today.toISOString().split("T")[0];
-    } else {
-      today.setDate(today.getDate() + 1);
-      minDate = today.toISOString().split("T")[0];
-    }
+    const minDate = getMinDate();
 
     if (!selectedDate) {
       setErrors(prev => ({ ...prev, deliveryDate: "Ընտրեք ամսաթիվ" }));
