@@ -18,12 +18,16 @@ export async function printSvg(card:GiftCard,back:boolean,s:PrintSettings,frontA
  const qr=back?await qrPng(card):'';
  const artwork=back?'':frontArtwork||await loadFrontArtwork();const b=s.bleed,w=s.width,h=s.height;
  const paw=(x:number,y:number,color:string,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale}) rotate(-15)" fill="${color}"><path d="M-2 1Q0-2 2 1L4 4Q5 7 1 7H-1Q-5 7-4 4Z"/><ellipse cx="-4" cy="0" rx="1.25" ry="1.7"/><ellipse cx="-1.5" cy="-2" rx="1.25" ry="1.7"/><ellipse cx="1.5" cy="-2" rx="1.25" ry="1.7"/><ellipse cx="4" cy="0" rx="1.25" ry="1.7"/></g>`;
- const logo=giftCardLogo.replace('<svg ', '<svg x="46" y="10" width="30" height="7" ');
+ const logo=`<image href="${giftCardLogo}" x="45" y="9" width="32" height="10"/>`;
+ const frontLogo=`<g clip-path="url(#card-outline)">
+  <linearGradient id="logo-background" x2="0" y2="1"><stop stop-color="#6d038b"/><stop offset="1" stop-color="#680384"/></linearGradient>
+  <path d="M29 7H71V16L64 19L50 18L36 19L29 16Z" fill="url(#logo-background)"/>
+  <image href="${giftCardLogo}" x="32" y="8.2" width="36" height="11"/>
+ </g>`;
  // Keep the reference's header, cream code bar and white paw accents;
  // the unique QR and PIN remain printable, rather than being baked into artwork.
  const face=back?`
   ${logo}
-  <text x="61" y="18" font-size="2.2" fill="#ffe342" font-weight="bold">pet bakery</text>
   <g transform="translate(22 10) scale(.23 .18)"><path d="${bone}" fill="#ffe342"/></g>
   <text x="33.5" y="15.7" font-size="3.1" fill="#70158c" font-weight="900">Gift Card</text>
   <rect x="23" y="20" width="20" height="20" rx="1.5" fill="white"/>
@@ -36,7 +40,7 @@ export async function printSvg(card:GiftCard,back:boolean,s:PrintSettings,frontA
   <text x="61" y="39.2" font-size="2.4" fill="#fff6e6">PIN: ${esc(card.pin||'________')}</text>
   ${paw(17,29,'#fff6e6',.55)}${paw(82,23,'#fff6e6',.55)}
  `:'';
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${w+2*b}mm" height="${h+2*b}mm" viewBox="${-b} ${-b} ${w+2*b} ${h+2*b}"><defs><clipPath id="card-outline"><path d="${bone}"/></clipPath><linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8c24a5"/><stop offset=".55" stop-color="#74158e"/><stop offset="1" stop-color="#571079"/></linearGradient></defs><rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="#fff"/><g transform="scale(${w/100} ${h/50})"><path d="${bone}" fill="#74158e" stroke="#74158e" stroke-width="${2*b*100/w}"/><path d="${bone}" fill="url(#purple)"/><g font-family="Arial,sans-serif" text-anchor="middle" transform="translate(50 25) scale(${Math.min(1,(w-2*s.safe)/w)/.92} ${Math.min(1,(h-2*s.safe)/h)/.84}) translate(-50 -25)">${back?face:""}</g>${!back?`<image href="${artwork}" x="0" y="4" width="100" height="42" preserveAspectRatio="none" clip-path="url(#card-outline)"/>`:""}${s.cut?`<path d="${bone}" fill="none" stroke="#ff00ff" stroke-width=".15"/>`:''}</g></svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${w+2*b}mm" height="${h+2*b}mm" viewBox="${-b} ${-b} ${w+2*b} ${h+2*b}"><defs><clipPath id="card-outline"><path d="${bone}"/></clipPath><linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8c24a5"/><stop offset=".55" stop-color="#74158e"/><stop offset="1" stop-color="#571079"/></linearGradient></defs><rect x="${-b}" y="${-b}" width="${w+2*b}" height="${h+2*b}" fill="#fff"/><g transform="scale(${w/100} ${h/50})"><path d="${bone}" fill="#74158e" stroke="#74158e" stroke-width="${2*b*100/w}"/><path d="${bone}" fill="url(#purple)"/><g font-family="Arial,sans-serif" text-anchor="middle" transform="translate(50 25) scale(${Math.min(1,(w-2*s.safe)/w)/.92} ${Math.min(1,(h-2*s.safe)/h)/.84}) translate(-50 -25)">${back?face:""}</g>${!back?`<image href="${artwork}" x="0" y="4" width="100" height="42" preserveAspectRatio="none" clip-path="url(#card-outline)"/>${frontArtwork?"":frontLogo}`:""}${s.cut?`<path d="${bone}" fill="none" stroke="#ff00ff" stroke-width=".15"/>`:''}</g></svg>`;
 }
 let frontArtworkPromise:Promise<string>|undefined;
 function loadFrontArtwork(){

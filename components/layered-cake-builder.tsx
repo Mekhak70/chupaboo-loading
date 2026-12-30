@@ -1,4 +1,5 @@
 "use client";
+import { trackProductView } from "@/lib/product-view";
 import { captureCakePreview } from "@/lib/cake-preview-image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -184,7 +185,7 @@ export function LayeredCakeBuilder({ product, locale }: { product: CatalogCake; 
       </div>
       <div className="space-y-4">
         <div data-build-panel="0" className="flex gap-2" role="group" aria-label={lt("size")}>
-          {(["MIDI","STANDARD"] as const).map(size=><button key={size} type="button" aria-pressed={decoration.size===size} className={button(decoration.size===size)} onClick={()=>{setSizeChosen(true);setDecoration(old=>({...old,size}));}}>{size==="MIDI"?lt("medium"):lt("standard")}</button>)}
+          {(["MIDI","STANDARD"] as const).map(size=><button key={size} type="button" aria-pressed={decoration.size===size} className={button(decoration.size===size)} onClick={()=>{trackProductView(product.id,size);setSizeChosen(true);setDecoration(old=>({...old,size}));}}>{size==="MIDI"?lt("medium"):lt("standard")}</button>)}
         </div>
         <button type="button" onClick={()=>setExamplesOpen(true)} className="rounded-2xl border border-[#ddd0eb] bg-white px-4 py-2.5 text-sm font-semibold text-[#69429a]">{lt("examples")}</button>
         <div className="flex items-center justify-between gap-3"><h1 className="text-2xl font-extrabold text-[#69429a]">{product.name}</h1><button type="button" aria-label={lt("guideHelp")} title={lt("guideHelp")} onClick={() => setGuideStep(layers.length ? 1 : 0)} className="rounded-full border border-purple-100 bg-white p-2 text-[#69429a]"><HelpCircle size={19} /></button></div>

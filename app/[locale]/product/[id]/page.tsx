@@ -1,4 +1,5 @@
 "use client";
+import { trackProductView } from "@/lib/product-view";
 import { LayeredCakeBuilder } from "@/components/layered-cake-builder";
 import { use, useEffect, useRef, useState, type SetStateAction } from "react";
 import { CakeImageSlider } from "@/components/cake-image-slider";
@@ -98,8 +99,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
   useEffect(()=>{
     if(!product||lastTrackedId.current===product.id)return;
     lastTrackedId.current=product.id;
-    void fetch("/api/catalog-cake-view",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({productId:product.id}),keepalive:true}).catch(()=>{});
+    trackProductView(product.id);
   },[product]);
 
   const isDonutBox = product?.productKind === "DONUT_BOX";
@@ -217,7 +217,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
             {isDonutBox && <section className="rounded-2xl border border-purple-100 bg-white p-4">
               <h2 className="font-semibold text-[#69429a]">{dt("chooseQuantity")}</h2>
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label={dt("quantityLabel")}>
-                {[2,4,6,8,10,12].map(count=><button key={count} type="button" disabled={adding} aria-pressed={boxCount===count} onClick={()=>{setBoxCount(count);const next=pieces.slice(0,count).findIndex(piece=>!product.donutVariants?.some(variant=>variant.id===piece.donutVariantId));setActivePiece(next===-1?0:next);setErrors({});}} className={`min-w-0 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors ${boxCount===count?"border-[#69429a] bg-[#69429a] text-white":"border-purple-200 text-[#69429a] hover:bg-purple-50"}`}>{dt("pieces",{n:count})}</button>)}
+                {[2,4,6,8,10,12].map(count=><button key={count} type="button" disabled={adding} aria-pressed={boxCount===count} onClick={()=>{setBoxCount(count);trackProductView(product.id,String(count));const next=pieces.slice(0,count).findIndex(piece=>!product.donutVariants?.some(variant=>variant.id===piece.donutVariantId));setActivePiece(next===-1?0:next);setErrors({});}} className={`min-w-0 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors ${boxCount===count?"border-[#69429a] bg-[#69429a] text-white":"border-purple-200 text-[#69429a] hover:bg-purple-50"}`}>{dt("pieces",{n:count})}</button>)}
               </div>
 
             </section>}
@@ -232,7 +232,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
               <p className="mt-3 text-sm text-[#69429a]" aria-live="polite">{needsAppearances?dt("clickLook",{n:activePiece+1}):dt("allSelected",{n:boxCount})}</p>
               <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {product.donutVariants.map(variant=><button key={variant.id} type="button" disabled={adding} aria-pressed={selectedPieces.every(index=>pieces[index].donutVariantId===variant.id)} onClick={()=>{
-                  patchPiece("donutVariantId",variant.id);clearFieldError("selectedVegetables");
+                  trackProductView(product.id,"donut:"+variant.id);patchPiece("donutVariantId",variant.id);clearFieldError("selectedVegetables");
                   const next=visiblePieces.findIndex((piece,index)=>index!==activePiece&&!product.donutVariants!.some(item=>item.id===piece.donutVariantId));
                   if(next!==-1)setActivePiece(next);
                 }} className={`overflow-hidden rounded-xl border-2 p-2 text-sm ${selectedPieces.every(index=>pieces[index].donutVariantId===variant.id)?"border-[#69429a] bg-purple-50":"border-purple-100 hover:border-purple-300"}`}>
@@ -353,7 +353,7 @@ export default function ProductPage({ params }: { params: Promise<{ id:string }>
                   const labels: Record<CakeDesign,string> = {STANDARD:t("standardDesign"), CUSTOM_PHOTO:t("customMyDogPhotoDesign"),NAME_TEXT:t("petName"),CUSTOM_TEXT:t("customDesign")};
                   const emoji: Record<CakeDesign,string> = {STANDARD:"🎂",CUSTOM_PHOTO:"📸",NAME_TEXT:"✏️",CUSTOM_TEXT:"✏️"};
                   const selected = designType === key;
-                  return <button disabled={adding} key={key} type="button" aria-describedby={key==="CUSTOM_TEXT"&&selected?"custom-design-price-notice":undefined} aria-pressed={selected} onClick={()=>{setDesignType(key);clearFieldError("designType");}}
+                  return <button disabled={adding} key={key} type="button" aria-describedby={key==="CUSTOM_TEXT"&&selected?"custom-design-price-notice":undefined} aria-pressed={selected} onClick={()=>{setDesignType(key);trackProductView(product.id,key);clearFieldError("designType");}}
                     className={`flex cursor-pointer items-center gap-2 rounded-full border border-[#69429a] px-4 py-2 text-sm font-medium transition ${selected?"bg-[#69429a] text-white shadow-md":"bg-white text-[#69429a] hover:bg-purple-50"}`}>
                     {emoji[key]} {labels[key]}
                   </button>;

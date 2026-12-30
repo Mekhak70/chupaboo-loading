@@ -1,5 +1,6 @@
 "use client";
 
+import { trackProductView } from "@/lib/product-view";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
@@ -100,12 +101,7 @@ export default function ProductPage() {
   useEffect(() => {
     if (!product || lastTrackedId.current === product.id) return;
     lastTrackedId.current = product.id;
-    void fetch("/api/catalog-cake-view", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: product.id }),
-      keepalive: true,
-    }).catch(() => {});
+    trackProductView(product.id);
   }, [product]);
 
   const [loading, setLoading] = useState(true);

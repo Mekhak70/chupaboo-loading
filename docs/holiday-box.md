@@ -6,7 +6,7 @@ In Admin → Available products, add the festive products with their actual name
 
 # Product-view notifications
 
-Cake product pages and PartyShop product modals POST the catalog ID to `/api/catalog-cake-view`. The server looks up the active product and sends a Telegram message. Configure **server-only** `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` locally and in Vercel, then redeploy. No bot token is bundled in PartyShop anymore. Replace the previously client-exposed bot token in BotFather and set the replacement in these environment variables.
+Product pages and Party Shop modals POST product IDs and optional variant IDs to /api/catalog-cake-view. Configure TELEGRAM_VIEW_BOT_TOKEN and TELEGRAM_VIEW_CHAT_ID together on the server for product views. The route falls back to TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID when no separate view bot is configured. Keep credentials out of browser code. Set deployment environment variables separately from .env.local.
 
 Checks: `node scripts/catalog/view-api.cjs`.
 

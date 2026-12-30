@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
   },
   // Կամ սա
   turbopack: { root: __dirname },
+  outputFileTracingIncludes: {
+    "/api/catalog-cake-view": ["./public/holiday-box.png", "./public/holiday-box-*.jpg", "./public/gift-cards/purple-puppy-print.png"],
+  },
   outputFileTracingRoot: __dirname,
 };
 export default withAnalyzer(nextConfig);

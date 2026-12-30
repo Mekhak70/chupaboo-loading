@@ -4,10 +4,10 @@ const {NextRequest}=require('next/server');
 let sends=0,lookupId,lastMessage,product={name:'Cake',section:'cake'};
 const query={select(){return this},eq(key,value){if(key==='id')lookupId=value;return this},async maybeSingle(){return {data:product,error:null}}};
 const moduleMock={exports:{}};
-new Function('require','module','exports',ts.transpileModule(fs.readFileSync('app/api/catalog-cake-view/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(id=>id==='@/lib/supabase'?{supabase:{from:()=>query}}:require(id),moduleMock,moduleMock.exports);
-const req=(productId,origin='https://chupaboo.com')=>new NextRequest('https://chupaboo.com/api/catalog-cake-view',{method:'POST',headers:{origin},body:JSON.stringify({productId})});
+new Function('require','module','exports',ts.transpileModule(fs.readFileSync('app/api/catalog-cake-view/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(id=>id==='@/lib/supabase'?{supabase:{from:()=>query,storage:{from:()=>({getPublicUrl:path=>({data:{publicUrl:'https://storage.test/'+path}})})}}}:require(id),moduleMock,moduleMock.exports);
+const req=(productId,origin='https://chupaboo.com',option)=>new NextRequest('https://chupaboo.com/api/catalog-cake-view',{method:'POST',headers:{origin},body:JSON.stringify({productId,option})});
 (async()=>{
- process.env.TELEGRAM_BOT_TOKEN='test';process.env.TELEGRAM_CHAT_ID='test';
+ delete process.env.TELEGRAM_VIEW_BOT_TOKEN;process.env.TELEGRAM_BOT_TOKEN='test';process.env.TELEGRAM_CHAT_ID='test';
  global.fetch=async(url,init)=>{sends++;const message=JSON.parse(init.body);lastMessage=message.text;assert(message.text.includes(product.name));assert(!message.text.includes('localhost'));return new Response('{}')};
  const {POST}=moduleMock.exports;
  assert.equal((await POST(req('bad'))).status,400);
@@ -25,6 +25,37 @@ const req=(productId,origin='https://chupaboo.com')=>new NextRequest('https://ch
  const originalFetch=global.fetch;global.fetch=async()=>{throw new Error('network')};
  const networkId='55555555-5555-4555-8555-555555555555';
  assert.equal((await POST(req(networkId))).status,502);global.fetch=originalFetch;assert.equal((await POST(req(networkId))).status,200);
+ const sent=[];
+ let rejectPhoto=false;
+ global.fetch=async(url,{body})=>{
+   const fields=body instanceof FormData?Object.fromEntries(body):JSON.parse(body);
+   sent.push({method:url.split('/').pop(),...fields});
+   return new Response('{}',{status:rejectPhoto&&url.endsWith('/sendPhoto')?400:200});
+ };
+ const view=async(id,option)=>{assert.equal((await POST(req(id,undefined,option))).status,200);return sent.at(-1)};
+ const donutId='66666666-6666-4666-8666-666666666666';
+ product={name:'Donuts',section:'cake',product_kind:'DONUT_BOX',image_path:'catalog/box.jpg',donut_variants:[{id:'a',name:'Snow',image_path:'catalog/snow.jpg'}]};
+ assert.equal((await view(donutId)).photo,'https://storage.test/catalog/box.jpg');
+ assert.match((await view(donutId,'6')).caption,/6 հատ/);
+ const selected=await view(donutId,'donut:a');
+ assert.equal(selected.method,'sendPhoto');assert.match(selected.caption,/Snow/);assert.equal(selected.photo,'https://storage.test/catalog/snow.jpg');
+ await view(donutId,'donut:a');assert.equal(sent.length,3);
+ assert.equal((await POST(req(donutId,undefined,'donut:fake'))).status,404);
+ for(const [option,file] of [[undefined,'holiday-box.png'],['cookies','holiday-box-cookies.jpg'],['large:BEEF','holiday-box-large.jpg']]){
+   const box=await view('holiday-box',option);
+   assert.equal(box.photo.name,file);assert(box.photo.size>0);assert.match(box.caption,/Ամանորյա սեթ/);
+ }
+ assert.match(sent.at(-1).caption,/Տավար/);
+ assert.match((await view('gift-card','DIGITAL')).caption,/Թվային/);
+ product={name:'Layered',section:'cake',product_kind:'LAYERED_CAKE',image_path:'catalog/layer.jpg'};
+ assert.match((await view(id,'MIDI')).caption,/Միդի/);
+ product={name:'Cake',section:'cake',design_types:['CUSTOM_DESIGN'],image_path:'catalog/cake.jpg'};
+ assert.match((await view(id,'CUSTOM_TEXT')).caption,/Անհատական գրություն/);
+ rejectPhoto=true;
+ product={name:'Party',section:'party',image_path:'https://example.org/hat.jpg'};
+ const fallback=await view('77777777-7777-4777-8777-777777777777');
+ assert.equal(fallback.method,'sendMessage');assert.match(fallback.text,/hat.jpg/);
+ console.log('PASS Telegram photo payloads, donut variants, size, design, holiday and gift attachments, fallback');
  delete process.env.TELEGRAM_BOT_TOKEN;assert.equal((await POST(req(id))).status,503);
  console.log('PASS cake, party and available notifications, retry after lookup/network failure, catalog lookup, duplicate suppression, origin checks, missing config');
 })().catch(error=>{console.error(error);process.exitCode=1});

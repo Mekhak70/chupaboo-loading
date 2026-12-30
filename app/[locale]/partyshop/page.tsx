@@ -1,5 +1,6 @@
 "use client";
 
+import { trackProductView } from "@/lib/product-view";
 import { supabase } from "@/lib/supabase";
 
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -392,7 +393,7 @@ export default function ShopPage() {
   const [simulatedCakePrice, setSimulatedCakePrice] = useState<number | null>(null);
   const [showDiscountSimulator, setShowDiscountSimulator] = useState(false);
 
-  const hasSentTelegram = useRef<Record<string, boolean>>({});
+  const lastView = useRef<string | null>(null);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -474,14 +475,10 @@ export default function ShopPage() {
 
 
   useEffect(() => {
-    if (modalProductId && products.some(product => String(product.id) === modalProductId)) {
-      const productId = modalProductId;
-
-      if (!hasSentTelegram.current[productId]) {
-        hasSentTelegram.current[productId] = true;
-
-        void fetch("/api/catalog-cake-view", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productId}),keepalive:true}).catch(()=>{});
-      }
+    if (!modalProductId) { lastView.current = null; return; }
+    if (lastView.current !== modalProductId && products.some(product => String(product.id) === modalProductId)) {
+      lastView.current = modalProductId;
+      trackProductView(modalProductId);
     }
   }, [modalProductId, products]);
 

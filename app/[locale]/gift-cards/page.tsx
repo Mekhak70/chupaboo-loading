@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { trackProductView } from "@/lib/product-view";
+import { useState, useEffect } from "react";
 import { Gift, Check, ShoppingBag, QrCode, Mail, ArrowUpRight, PawPrint, Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { useCart } from "@/components/cart-context";
@@ -15,6 +16,7 @@ const copy = {
 };
 
 export default function GiftCardsPage(){
+  useEffect(() => { trackProductView("gift-card"); }, []);
   const {language}=useLanguage(), c=copy[language];
   const {addToCart,orderInfo}=useCart();
   const [format,setFormat]=useState<"DIGITAL"|"PHYSICAL">("DIGITAL"),[open,setOpen]=useState(false),[added,setAdded]=useState(false);
@@ -68,7 +70,7 @@ export default function GiftCardsPage(){
                 {(["DIGITAL","PHYSICAL"] as const).map(kind=>{
                   const selected=format===kind;
                   const Icon=kind==="DIGITAL"?QrCode:Mail;
-                  return <button key={kind} type="button" aria-pressed={selected} onClick={()=>{setFormat(kind);setAdded(false);}} className={`group relative flex min-w-0 items-start gap-3 rounded-[1.25rem] border-2 p-4 text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#69429a] ${selected?"border-[#69429a] bg-[#fffbe5]":"border-[#eee8f2] bg-white hover:border-[#cdb9dc] hover:bg-[#fcfafc]"}`}>
+                  return <button key={kind} type="button" aria-pressed={selected} onClick={()=>{setFormat(kind);trackProductView("gift-card",kind);setAdded(false);}} className={`group relative flex min-w-0 items-start gap-3 rounded-[1.25rem] border-2 p-4 text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#69429a] ${selected?"border-[#69429a] bg-[#fffbe5]":"border-[#eee8f2] bg-white hover:border-[#cdb9dc] hover:bg-[#fcfafc]"}`}>
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${selected?"bg-[#69429a] text-white":"bg-[#f1ebf6] text-[#8b6aa4]"}`}><Icon size={23} strokeWidth={1.6}/></span>
                     <span className="min-w-0 flex-1">
                       <strong className="block pr-5 text-base leading-6">{kind==="DIGITAL"?f.digital:f.physical}</strong>

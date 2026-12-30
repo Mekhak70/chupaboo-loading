@@ -1,6 +1,7 @@
 
 "use client";
 
+import { trackProductView } from "@/lib/product-view";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useCart } from "@/components/cart-context";
@@ -183,6 +184,7 @@ export default function HolidayBox() {
   const smallPhoto = smallVariant === "cookies" ? cookieBox : smallBox;
   const holidaybox = size === "large" ? largeBox : smallPhoto;
   const boxLabel = size === "large" ? t.large : `${t.small} · ${t[smallVariant]}`;
+  useEffect(() => { trackProductView("holiday-box"); }, []);
   const [meat, setMeat] = useState("CHICKEN");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -364,7 +366,7 @@ export default function HolidayBox() {
           <div className="grid grid-cols-2 gap-2">
             {(["small", "large"] as const).map((key) => (
               <button key={key} type="button" aria-pressed={size === key}
-                onClick={() => setSize(key)}
+                onClick={() => { setSize(key); trackProductView("holiday-box", key === "large" ? key : smallVariant); }}
                 className={`flex items-center gap-2 rounded-2xl border-2 p-2 text-left transition-colors sm:gap-3 ${size === key
                   ? "border-[#ffe500] bg-white text-[#603585] shadow-lg"
                   : "border-white/40 bg-white/10 text-white hover:bg-white/20"}`}>
@@ -379,7 +381,7 @@ export default function HolidayBox() {
             <div role="group" aria-label={t.small} className="mt-2 flex gap-1 rounded-2xl bg-white/15 p-1">
               {(["classic", "cookies"] as const).map(variant => (
                 <button key={variant} type="button" aria-pressed={smallVariant === variant}
-                  onClick={() => setSmallVariant(variant)}
+                  onClick={() => { setSmallVariant(variant); trackProductView("holiday-box", variant); }}
                   className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl p-2 text-xs font-bold sm:flex-row sm:gap-3 sm:text-sm ${smallVariant === variant ? "bg-white text-[#603585] shadow" : "text-white hover:bg-white/10"}`}>
                   <img src={(variant === "cookies" ? cookieBox : smallBox).src} alt="" className="h-14 w-12 rounded-lg object-cover" />
                   <span className="max-w-full break-words">{t[variant]}</span>
@@ -425,7 +427,7 @@ export default function HolidayBox() {
                   key={key}
                   type="button"
                   aria-pressed={meat === key}
-                  onClick={() => setMeat(key)}
+                  onClick={() => { setMeat(key); trackProductView("holiday-box", (size === "large" ? size : smallVariant) + ":" + key); }}
                   className={`rounded-2xl border px-2 py-1.5 text-sm font-bold transition-all duration-200 ${
                     meat === key
                       ? "border-[#69429a] bg-[#69429a] text-white shadow-md"
